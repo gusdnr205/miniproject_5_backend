@@ -9,6 +9,6 @@ public interface BookRepository extends JpaRepository<Book, Long> {
 
     List<Book> findByTitle(String title);
     List<Book> findByTitleContaining(String keyword);
-    List<Book> findByTitleAndAuthor(String title, String author);
-    List<Book> findByAuthor(String author);
+    List<Book> findByTitleAndAuthorNm(String title, String authorNm);
+    List<Book> findByAuthorNm(String authorNm);
 }
