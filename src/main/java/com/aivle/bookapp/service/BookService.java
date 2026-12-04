@@ -50,12 +50,12 @@ public class BookService {
 
     @Transactional(readOnly = true)
     public List<Book> find(String title, String author) {
-        return bookRepository.findByTitleAndAuthor(title, author);
+        return bookRepository.findByTitleAndAuthorNm(title, author);
     }
 
     @Transactional(readOnly = true)
     public List<Book> findByAuthor(String author) {
-        return bookRepository.findByAuthor(author);
+        return bookRepository.findByAuthorNm(author);
     }
 
     @Transactional(readOnly = true)
@@ -74,13 +74,12 @@ public class BookService {
     public Book update(Long id, Book book) {
         Book existing = findById(id);
 
-        if (book.getTitle() != null) {
-            existing.setTitle(book.getTitle());
-        }
+        if (book.getTitle() != null) { existing.setTitle(book.getTitle()); }
+        if (book.getAuthorNm() != null) { existing.setAuthorNm(book.getAuthorNm()); }
+        if (book.getContent() != null) { existing.setContent(book.getContent()); }
+        if (book.getGenre() != null) { existing.setGenre(book.getGenre()); }
+        if (book.getCoverImageUrl() != null) { existing.setCoverImageUrl(book.getCoverImageUrl()); }
 
-        if (book.getAuthor() != null) {
-            existing.setAuthor(book.getAuthor());
-        }
 
         return bookRepository.save(existing);
     }
