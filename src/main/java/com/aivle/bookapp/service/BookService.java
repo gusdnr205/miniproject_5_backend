@@ -38,6 +38,8 @@ public class BookService {
         bookRepository.deleteById(id);
     }
 
+    /* [수업 참고 – 보존] 설계서 외 기능이라 주석 처리. 나중에 필요하면 주석 해제
+       (find / findByAuthor는 Repository의 author 메서드도 함께 수정해야 동작)
     @Transactional(readOnly = true)
     public long count() {
         return bookRepository.count();
@@ -64,6 +66,7 @@ public class BookService {
         Pageable pageable = PageRequest.of(page, size, sort);
         return bookRepository.findAll(pageable);
     }
+    */
 
     @Transactional
     public Book create(Book book) {
@@ -78,8 +81,14 @@ public class BookService {
             existing.setTitle(book.getTitle());
         }
 
+        /* [수업 참고 – 보존] author → authorNm 변경
         if (book.getAuthor() != null) {
             existing.setAuthor(book.getAuthor());
+        }
+        */
+        // 1c: 새 Entity 필드명에 맞춘 최소 수정 (나머지 필드는 4단계에서 추가)
+        if (book.getAuthorNm() != null) {
+            existing.setAuthorNm(book.getAuthorNm());
         }
 
         return bookRepository.save(existing);

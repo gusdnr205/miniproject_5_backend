@@ -36,6 +36,7 @@ public class BookController {
         return ResponseEntity.noContent().build();
     }
 
+    /* [수업 참고 – 보존] 설계서 외 엔드포인트라 주석 처리. 나중에 필요하면 Service와 함께 주석 해제
     @GetMapping("/books/count")
     public long getCount() {
         return bookService.count();
@@ -60,6 +61,7 @@ public class BookController {
     public Page<Book> getPage(@RequestParam int page, @RequestParam int size, @RequestParam String sortBy) {
        return bookService.getPage(page, size, sortBy);
     }
+    */
 
     @PostMapping("/books")
     public ResponseEntity<Book> createBook(@Valid @RequestBody Book book) {
