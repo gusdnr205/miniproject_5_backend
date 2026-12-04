@@ -21,17 +21,26 @@ public class BookappApplication {
 		return args -> {
 			Book b1 = new Book();
 			b1.setTitle("자바의 정석");
-			b1.setAuthor("남궁성");
+			b1.setAuthorNm("남궁성");
+			b1.setAuthorId("admin");
+			b1.setContent("TEST1TEST1TEST1TEST1TEST1TEST1TEST1");
+			b1.setGenre(1L);
 			bookRepository.save(b1);
 
 			Book b2 = new Book();
 			b2.setTitle("Spring Boot 입문");
-			b2.setAuthor("임한울");
+			b2.setAuthorNm("임한울");
+			b2.setAuthorId("admin");
+			b2.setContent("TEST2TEST2TEST2TEST2TEST2TEST2TEST2");
+			b2.setGenre(1L);
 			bookRepository.save(b2);
 
 			Book b3 = new Book();
 			b3.setTitle("자바 웹 개발");
-			b3.setAuthor("임한울");
+			b3.setAuthorNm("임한울");
+			b3.setAuthorId("admin");
+			b3.setContent("TEST3TEST3TEST3TEST3TEST3TEST3TEST3");
+			b3.setGenre(1L);
 			bookRepository.save(b3);
 
 			Member m1 = new Member();
