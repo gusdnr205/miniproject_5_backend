@@ -1,0 +1,63 @@
+package com.aivle.bookapp;
+
+import com.aivle.bookapp.domain.Book;
+import com.aivle.bookapp.domain.Member;
+import com.aivle.bookapp.repository.BookRepository;
+import com.aivle.bookapp.repository.MemberRepository;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Bean;
+
+@SpringBootApplication
+public class BookappApplication {
+
+	public static void main(String[] args) {
+		SpringApplication.run(BookappApplication.class, args);
+	}
+
+	@Bean
+	CommandLineRunner init(BookRepository bookRepository, MemberRepository memberRepository) {
+		return args -> {
+			Book b1 = new Book();
+			b1.setTitle("자바의 정석");
+			b1.setAuthor("남궁성");
+			bookRepository.save(b1);
+
+			Book b2 = new Book();
+			b2.setTitle("Spring Boot 입문");
+			b2.setAuthor("임한울");
+			bookRepository.save(b2);
+
+			Book b3 = new Book();
+			b3.setTitle("자바 웹 개발");
+			b3.setAuthor("임한울");
+			bookRepository.save(b3);
+
+			Member m1 = new Member();
+			m1.setName("홍길동");
+			m1.setEmail("hong@example.com");
+			memberRepository.save(m1);
+
+			Member m2 = new Member();
+			m2.setName("김영희");
+			m2.setEmail("kim@example.com");
+			memberRepository.save(m2);
+
+			Member m3 = new Member();
+			m3.setName("김철수");
+			m3.setEmail("chulsu@example.org");
+			memberRepository.save(m3);
+
+			Member m4 = new Member();
+			m4.setName("이민호");
+			m4.setEmail("minho@example.com");
+			memberRepository.save(m4);
+
+			Member m5 = new Member();
+			m5.setName("박지수");
+			m5.setEmail("jisoo@example.org");
+			memberRepository.save(m5);
+		};
+	}
+}

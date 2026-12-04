@@ -1,0 +1,29 @@
+### List books
+GET http://localhost:8080/books
+
+### Create a book using the original classroom example schema
+POST http://localhost:8080/books
+Content-Type: application/json
+
+{"title":"My first book","author":"AIVLE"}
+
+### Read (replace 1 with the returned id)
+GET http://localhost:8080/books/1
+
+### Partial update
+PATCH http://localhost:8080/books/1
+Content-Type: application/json
+
+{"title":"Updated title"}
+
+### Validation: expected 400
+POST http://localhost:8080/books
+Content-Type: application/json
+
+{"title":"","author":"AIVLE"}
+
+### Missing book: expected 404
+GET http://localhost:8080/books/99999999
+
+### Delete: expected 204
+DELETE http://localhost:8080/books/1
