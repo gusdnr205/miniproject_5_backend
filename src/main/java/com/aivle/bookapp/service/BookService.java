@@ -10,6 +10,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -76,10 +77,9 @@ public class BookService {
     @Transactional
     public Book update(Long id, Book book) {
         Book existing = findById(id);
-
-        if (book.getTitle() != null) { existing.setTitle(book.getTitle()); }
-        if (book.getAuthorNm() != null) { existing.setAuthorNm(book.getAuthorNm()); }
-        if (book.getContent() != null) { existing.setContent(book.getContent()); }
+        if (StringUtils.hasText(book.getTitle())) { existing.setTitle(book.getTitle()); }
+        if (StringUtils.hasText(book.getAuthorNm())) { existing.setAuthorNm(book.getAuthorNm()); }
+        if (StringUtils.hasText(book.getContent())) { existing.setContent(book.getContent()); }
         if (book.getGenre() != null) { existing.setGenre(book.getGenre()); }
         if (book.getCoverImageUrl() != null) { existing.setCoverImageUrl(book.getCoverImageUrl()); }
 
