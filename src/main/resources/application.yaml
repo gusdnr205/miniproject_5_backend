@@ -4,9 +4,17 @@ server:
 spring:
   application:
     name: bookapp
+  web:
+    error:
+      # 에러 응답에 스택트레이스(내부 클래스·파일 경로·줄 번호)를 넣지 않음
+      # DevTools가 개발 중 always로 켜는 것을 명시적으로 덮어씀 (Spring Boot 4: server.error → spring.web.error)
+      include-stacktrace: never
   datasource:
     driver-class-name: org.h2.Driver
-    url: jdbc:h2:mem:bookdb
+    # [원본 – 보존] 메모리 DB: 서버를 끄면 데이터가 사라짐
+    # url: jdbc:h2:mem:bookdb
+    # 파일 DB: 프로젝트의 data/bookdb.mv.db에 저장 → 재시작해도 유지 (data/는 .gitignore에 포함)
+    url: jdbc:h2:file:./data/bookdb
     username: sa
     password: 1234
   h2:
@@ -15,5 +23,8 @@ spring:
       path: /h2-console
   jpa:
     hibernate:
-      ddl-auto: create
+      # [원본 – 보존] create: 시작할 때마다 테이블을 지우고 새로 만듦
+      # ddl-auto: create
+      # update: 기존 테이블·데이터 유지, Entity에 새 필드가 생기면 컬럼만 추가
+      ddl-auto: update
     show-sql: true
