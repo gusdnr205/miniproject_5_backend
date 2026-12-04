@@ -11,6 +11,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 @Service
@@ -80,7 +83,24 @@ public class BookService {
         if (book.getGenre() != null) { existing.setGenre(book.getGenre()); }
         if (book.getCoverImageUrl() != null) { existing.setCoverImageUrl(book.getCoverImageUrl()); }
 
-
         return bookRepository.save(existing);
+    }
+
+    @Transactional(readOnly=true)
+    public List<Book> findBooks(String authorId, String createdAtGte) {
+
+        Sort sort = Sort.by("createdAt").descending();
+        LocalDateTime from = null;
+
+        if (createdAtGte != null) {
+            from = OffsetDateTime.parse(createdAtGte)
+                    .atZoneSameInstant(ZoneId.systemDefault())
+                    .toLocalDateTime();
+        }
+
+        if (authorId != null && from != null) { return bookRepository.findByAuthorIdAndCreatedAtGreaterThanEqual(authorId, from, sort); }
+        if (authorId != null) { return bookRepository.findByAuthorId(authorId, sort); }
+        if (from != null) { return bookRepository.findByCreatedAtGreaterThanEqual(from, sort); }
+        return bookRepository.findAll(sort);
     }
 }
