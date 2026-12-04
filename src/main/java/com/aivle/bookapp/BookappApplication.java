@@ -1,8 +1,10 @@
 package com.aivle.bookapp;
 
 import com.aivle.bookapp.domain.Book;
+import com.aivle.bookapp.domain.Genre;
 import com.aivle.bookapp.domain.Member;
 import com.aivle.bookapp.repository.BookRepository;
+import com.aivle.bookapp.repository.GenreRepository;
 import com.aivle.bookapp.repository.MemberRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
@@ -14,6 +16,25 @@ public class BookappApplication {
 
 	public static void main(String[] args) {
 		SpringApplication.run(BookappApplication.class, args);
+	}
+
+	/**
+	 * [임시 – 팀 확인 필요] FE 연동 테스트용 장르 29개 (FE db.json의 genre와 동일)
+	 * GET /genre 정식 구현이 정해지면 이 메서드와 Genre 관련 파일을 교체
+	 */
+	@Bean
+	CommandLineRunner initGenres(GenreRepository genreRepository) {
+		return args -> {
+			String[] names = {
+					"소설", "시/에세이", "인문", "가정/육아", "요리", "건강", "취미/실용/스포츠", "경제/경영",
+					"자기계발", "정치/사회", "역사/문화", "종교", "예술/대중문화", "중/고등참고서", "기술/공학",
+					"외국어", "과학", "취업/수험서", "여행", "컴퓨터/IT", "잡지", "청소년", "초등참고서",
+					"유아(0~7세)", "어린이(초등)", "만화", "대학교재", "한국소개도서", "큰글자책"
+			};
+			for (int i = 0; i < names.length; i++) {
+				genreRepository.save(new Genre((long) (i + 1), names[i]));   // ID = 장르 코드 1~29
+			}
+		};
 	}
 
 	@Bean
