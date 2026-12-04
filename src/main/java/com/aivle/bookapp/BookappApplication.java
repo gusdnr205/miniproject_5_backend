@@ -3,9 +3,11 @@ package com.aivle.bookapp;
 import com.aivle.bookapp.domain.Book;
 import com.aivle.bookapp.domain.Genre;
 import com.aivle.bookapp.domain.Member;
+import com.aivle.bookapp.domain.User;
 import com.aivle.bookapp.repository.BookRepository;
 import com.aivle.bookapp.repository.GenreRepository;
 import com.aivle.bookapp.repository.MemberRepository;
+import com.aivle.bookapp.repository.UserRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -21,7 +23,7 @@ public class BookappApplication {
     }
 
     @Bean
-    CommandLineRunner init(BookRepository bookRepository, MemberRepository memberRepository, GenreRepository genreRepository) {
+    CommandLineRunner init(BookRepository bookRepository, UserRepository userRepository, GenreRepository genreRepository) {
         return args -> {
             Book b1 = new Book();
             b1.setTitle("자바의 정석");
@@ -47,30 +49,17 @@ public class BookappApplication {
             b3.setGenre(1L);
             bookRepository.save(b3);
 
-            Member m1 = new Member();
-            m1.setName("홍길동");
-            m1.setEmail("hong@example.com");
-            memberRepository.save(m1);
+            User u1 = new User();
+            u1.setUserId("admin");
+            u1.setUserNm("관리자");
+            u1.setPassword("admin1234");
+            userRepository.save(u1);
 
-            Member m2 = new Member();
-            m2.setName("김영희");
-            m2.setEmail("kim@example.com");
-            memberRepository.save(m2);
-
-            Member m3 = new Member();
-            m3.setName("김철수");
-            m3.setEmail("chulsu@example.org");
-            memberRepository.save(m3);
-
-            Member m4 = new Member();
-            m4.setName("이민호");
-            m4.setEmail("minho@example.com");
-            memberRepository.save(m4);
-
-            Member m5 = new Member();
-            m5.setName("박지수");
-            m5.setEmail("jisoo@example.org");
-            memberRepository.save(m5);
+            User u2 = new User();
+            u2.setUserId("user");
+            u2.setUserNm("사용자");
+            u2.setPassword("user9876");
+            userRepository.save(u2);
 
             List<String> genreNames = List.of(
                     "소설", "시/에세이", "인문", "가정/육아", "요리", "건강", "취미/실용/스포츠",
