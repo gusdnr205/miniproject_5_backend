@@ -2,11 +2,9 @@ package com.aivle.bookapp;
 
 import com.aivle.bookapp.domain.Book;
 import com.aivle.bookapp.domain.Genre;
-import com.aivle.bookapp.domain.Member;
 import com.aivle.bookapp.domain.User;
 import com.aivle.bookapp.repository.BookRepository;
 import com.aivle.bookapp.repository.GenreRepository;
-import com.aivle.bookapp.repository.MemberRepository;
 import com.aivle.bookapp.repository.UserRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
