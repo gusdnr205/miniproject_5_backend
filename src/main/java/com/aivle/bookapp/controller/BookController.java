@@ -26,8 +26,10 @@ public class BookController {
     }
 
     @GetMapping("/books")
-    public List<Book> getAll() {
-        return bookService.findAll();
+    public List<Book> getBooks(
+            @RequestParam(value="AUTHOR_ID", required=false) String authorId,
+            @RequestParam(value="CREATED_AT_gte", required=false) String createdAt) {
+        return bookService.findBooks(authorId, createdAt);
     }
 
     @DeleteMapping("/books/{id}")
