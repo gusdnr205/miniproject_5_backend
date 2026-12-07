@@ -4,24 +4,24 @@ import com.aivle.bookapp.domain.Book;
 import com.aivle.bookapp.exception.BookNotFoundException;
 import com.aivle.bookapp.repository.BookRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
+// 정서윤 CRUD·필터 유지, 한서진 정렬 처리 결합.
 @Service
 @RequiredArgsConstructor
 public class BookService {
     private final BookRepository bookRepository;
-
-    @Transactional(readOnly = true)
-    public List<Book> findAll() {
-        return bookRepository.findAll();
-    }
 
     @Transactional(readOnly = true)
     public Book findById(Long id) {
@@ -38,33 +38,6 @@ public class BookService {
         bookRepository.deleteById(id);
     }
 
-    @Transactional(readOnly = true)
-    public long count() {
-        return bookRepository.count();
-    }
-
-    @Transactional(readOnly = true)
-    public List<Book> search(String keyword) {
-        return bookRepository.findByTitleContaining(keyword);
-    }
-
-    @Transactional(readOnly = true)
-    public List<Book> find(String title, String author) {
-        return bookRepository.findByTitleAndAuthor(title, author);
-    }
-
-    @Transactional(readOnly = true)
-    public List<Book> findByAuthor(String author) {
-        return bookRepository.findByAuthor(author);
-    }
-
-    @Transactional(readOnly = true)
-    public Page<Book> getPage(int page, int size, String sortBy) {
-        Sort sort = Sort.by(sortBy).ascending();
-        Pageable pageable = PageRequest.of(page, size, sort);
-        return bookRepository.findAll(pageable);
-    }
-
     @Transactional
     public Book create(Book book) {
         return bookRepository.save(book);
@@ -73,15 +46,53 @@ public class BookService {
     @Transactional
     public Book update(Long id, Book book) {
         Book existing = findById(id);
-
-        if (book.getTitle() != null) {
-            existing.setTitle(book.getTitle());
-        }
-
-        if (book.getAuthor() != null) {
-            existing.setAuthor(book.getAuthor());
-        }
+        if (StringUtils.hasText(book.getTitle())) { existing.setTitle(book.getTitle()); }
+        if (StringUtils.hasText(book.getAuthorNm())) { existing.setAuthorNm(book.getAuthorNm()); }
+        if (StringUtils.hasText(book.getContent())) { existing.setContent(book.getContent()); }
+        if (book.getGenre() != null) { existing.setGenre(book.getGenre()); }
+        if (book.getCoverImageUrl() != null) { existing.setCoverImageUrl(book.getCoverImageUrl()); }
 
         return bookRepository.save(existing);
+    }
+
+    @Transactional(readOnly=true)
+    public List<Book> findBooks(String authorId, Long genre, String createdAtGte, String keyword, String sort, String order) {
+
+        Sort sortSpec = buildSort(sort, order);
+        LocalDateTime from = null;
+
+        if (createdAtGte != null) {
+            from = OffsetDateTime.parse(createdAtGte)
+                    .atZoneSameInstant(ZoneId.systemDefault())
+                    .toLocalDateTime();
+        }
+        return bookRepository.findBooks(authorId, genre, from, keyword, sortSpec);
+    }
+
+    private static final Map<String, String> ALLOWED_SORT_FIELDS = Map.of(
+            "CREATED_AT", "createdAt"
+    );
+
+    private Sort buildSort(String sort, String order) {
+        Sort.Direction direction;
+        if (order == null || order.isBlank()) {
+            direction = Sort.Direction.ASC;
+        } else if (order.equalsIgnoreCase("asc")) {
+            direction = Sort.Direction.ASC;
+        } else if (order.equalsIgnoreCase("desc")) {
+            direction = Sort.Direction.DESC;
+        } else {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "_order는 asc 또는 desc만 가능합니다.");
+        }
+
+        if (sort == null || sort.isBlank()) {
+            return Sort.by(direction, "id");                      // json-server처럼 기본은 등록(ID) 순
+        }
+        String field = ALLOWED_SORT_FIELDS.get(sort);
+        if (field == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "_sort 값이 올바르지 않습니다.");
+        }
+        // 같은 시각에 등록된 도서끼리도 순서가 일정하도록 ID로 2차 정렬
+        return Sort.by(direction, field).and(Sort.by(direction, "id"));
     }
 }
