@@ -16,6 +16,7 @@ import java.time.Instant;
  * 프론트 로그인용 사용자. 프론트(db.json)의 user 필드 이름(ID, USER_NM, PASSWORD, ...)에 JSON 이름을 맞춘다.
  * user는 H2 예약어라 테이블 이름은 users로 둔다.
  */
+// 이은주: 프론트 ID 매핑과 사용자 필드 유지.
 @Entity
 @Table(name = "users")
 @Getter

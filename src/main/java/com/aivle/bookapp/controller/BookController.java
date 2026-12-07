@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+// 한서진 CRUD 구조에 정서윤 목록 조회를 결합.
 @RestController
 @RequiredArgsConstructor
 public class BookController {

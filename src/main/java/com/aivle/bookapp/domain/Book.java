@@ -12,6 +12,7 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
+// 최연진: 필드·길이 검증·LocalDateTime 채택.
 @Entity
 @Table(name = "books")
 @Getter

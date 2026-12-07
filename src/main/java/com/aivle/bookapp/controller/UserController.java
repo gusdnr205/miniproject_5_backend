@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+// 정서윤: 기존 프론트 로그인 API 유지.
 @RestController
 @RequiredArgsConstructor
 public class UserController {

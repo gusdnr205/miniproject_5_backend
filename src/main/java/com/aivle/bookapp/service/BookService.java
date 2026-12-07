@@ -17,6 +17,7 @@ import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+// 정서윤 CRUD·필터 유지, 한서진 정렬 처리 결합.
 @Service
 @RequiredArgsConstructor
 public class BookService {

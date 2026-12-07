@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+// 정서윤: 장르 ID 자동 생성 채택.
 @Entity
 @Table(name="genres")
 @Getter

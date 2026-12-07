@@ -16,7 +16,7 @@ public interface BookRepository extends JpaRepository<Book, Long> {
     List<Book> findByTitleAndAuthorNm(String title, String authorNm);
     List<Book> findByAuthorNm(String authorNm);
 
-    // 필터 조건은 JPQL로 조회하고 정렬은 전달받은 Sort를 적용한다.
+    // 최연진 기본 조회 유지, 정서윤 복합 필터 추가; Sort로 정렬 적용.
     @Query("""
         SELECT b FROM Book b
         WHERE (:authorId IS NULL OR b.authorId = :authorId)

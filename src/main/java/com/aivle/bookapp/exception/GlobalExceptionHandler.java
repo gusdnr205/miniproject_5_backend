@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+// 이승석: 오류 응답 통일 구현 유지.
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 

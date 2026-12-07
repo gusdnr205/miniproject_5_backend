@@ -20,6 +20,7 @@ public class BookappApplication {
         SpringApplication.run(BookappApplication.class, args);
     }
 
+    // 정서윤 초기 데이터 유지, 사용자 ID는 이은주 필드에 정합.
     @Bean
     CommandLineRunner init(BookRepository bookRepository, UserRepository userRepository, GenreRepository genreRepository) {
         return args -> {

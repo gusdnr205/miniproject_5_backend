@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+// 정서윤 로그인 유지, 이은주 User.id에 조회 이름 정합.
 @Service
 @RequiredArgsConstructor
 public class UserService {
