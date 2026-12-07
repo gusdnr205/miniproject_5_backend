@@ -1,7 +1,9 @@
 package com.aivle.bookapp.service;
 
 import com.aivle.bookapp.domain.Book;
+import com.aivle.bookapp.exception.AccessDeniedException;
 import com.aivle.bookapp.exception.BookNotFoundException;
+import com.aivle.bookapp.exception.SessionExpiredException;
 import com.aivle.bookapp.repository.BookRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
@@ -16,8 +18,6 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 // 정서윤 CRUD·필터 유지, 한서진 정렬 처리 결합.
 @Service
@@ -41,11 +41,11 @@ public class BookService {
 
     private void checkPermission(Book book, String loginId, boolean allowAdmin) {
         if (loginId == null || loginId.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
+            throw new SessionExpiredException();
         }
         boolean isAuthor = loginId.equals(book.getAuthorId());
         boolean isAdmin = allowAdmin && "admin".equals(loginId);
-        if (!isAuthor && !isAdmin) { throw new ResponseStatusException(HttpStatus.FORBIDDEN, "권한이 없습니다."); }
+        if (!isAuthor && !isAdmin) { throw new AccessDeniedException(); }
     }
 
     @Transactional
