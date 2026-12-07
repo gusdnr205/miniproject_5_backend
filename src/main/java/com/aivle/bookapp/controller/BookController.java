@@ -33,20 +33,17 @@ public class BookController {
     }
     */
 
-    /**
-     * 목록 조회 (json-server 쿼리 파라미터와 동일). 모두 선택값 → 없으면 전체 조회
-     * 예: /books?AUTHOR_ID=walker01&GENRE=1&CREATED_AT_gte=2026-11-15T15:00:00.000Z&_sort=CREATED_AT&_order=desc
-     * - 형식 검증(_sort 허용 목록, _order asc/desc, 날짜 형식)은 Service에서 → 위반 시 400
-     * - GENRE가 숫자가 아니면 Spring이 400
-     */
+    // [역할 우선 예외 / 사용자 선택 1A]
+    // 원 담당: 한서진(Controller). 채택: 정서윤 PR #3의 목록 조회 원본.
+    // 이유: 정서윤 Service의 Long 장르/keyword/4개 인자와 일치시킨다.
+    // 트레이드오프: _sort/_order 입력 처리는 제외하며 Service의 최신순 고정을 사용한다.
     @GetMapping("/books")
     public List<Book> getBooks(
-            @RequestParam(name = "AUTHOR_ID", required = false) String authorId,
-            @RequestParam(name = "GENRE", required = false) Integer genre,
-            @RequestParam(name = "CREATED_AT_gte", required = false) String createdAtGte,
-            @RequestParam(name = "_sort", required = false) String sort,
-            @RequestParam(name = "_order", required = false) String order) {
-        return bookService.findBooks(authorId, genre, createdAtGte, sort, order);
+            @RequestParam(value="AUTHOR_ID", required=false) String authorId,
+            @RequestParam(value="GENRE", required=false) Long genre,
+            @RequestParam(value="CREATED_AT_gte", required=false) String createdAt,
+            @RequestParam(value="keyword", required=false) String keyword) {
+        return bookService.findBooks(authorId, genre, createdAt, keyword);
     }
 
     /** 삭제: 204 No Content (Frontend useFetch가 204면 json() 호출 안 함 – 확인 완료). 없는 ID면 404 */

@@ -14,6 +14,7 @@ public class UserService {
     private final UserRepository userRepository;
     @Transactional(readOnly=true)
     public List<User> login(String userId, String password) {
-        return userRepository.findByUserIdAndPassword(userId, password);
+        // [원본 연결 조정 / 사용자 선택 3A] 이은주 User.id에 맞춘 Repository 메서드 호출.
+        return userRepository.findByIdAndPassword(userId, password);
     }
 }
