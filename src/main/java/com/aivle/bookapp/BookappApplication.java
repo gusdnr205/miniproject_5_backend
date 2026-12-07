@@ -48,7 +48,6 @@ public class BookappApplication {
             bookRepository.save(b3);
 
             User u1 = new User();
-            // [원본 연결 조정 / 사용자 선택 3A] 정서윤 초기화 코드에서 이은주 User.id에 맞춰 이름만 변경.
             u1.setId("admin");
             u1.setUserNm("관리자");
             u1.setPassword("admin1234");
@@ -67,13 +66,9 @@ public class BookappApplication {
                     "컴퓨터/IT", "잡지", "청소년", "초등참고서", "유아(0~7세)", "어린이(초등)",
                     "만화", "대학교재", "한국소개도서", "큰글자책");
 
-            // [역할 우선 예외 / 사용자 선택 4A]
-            // 정서윤의 자동 생성 초기화보다 이은주 Genre의 고정 ID 규격을 우선한다.
-            // 프론트/db.json의 장르 코드 1~29에 맞춰 번호를 직접 넣는다.
-            for (int i = 0; i < genreNames.size(); i++) {
+            for (String name : genreNames) {
                 Genre g = new Genre();
-                g.setId(i + 1);
-                g.setGenreNm(genreNames.get(i));
+                g.setGenreNm(name);
                 genreRepository.save(g);
             }
         };

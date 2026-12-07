@@ -26,24 +26,22 @@ public class BookController {
         return bookService.findById(id);
     }
 
-    /* [원본 – 보존] 필터 없는 전체 조회 (5단계에서 아래 getBooks로 대체)
+    /* 필터 없는 전체 조회 (5단계에서 아래 getBooks로 대체)
     @GetMapping("/books")
     public List<Book> getAll() {
         return bookService.findAll();
     }
     */
 
-    // [역할 우선 예외 / 사용자 선택 1A]
-    // 원 담당: 한서진(Controller). 채택: 정서윤 PR #3의 목록 조회 원본.
-    // 이유: 정서윤 Service의 Long 장르/keyword/4개 인자와 일치시킨다.
-    // 트레이드오프: _sort/_order 입력 처리는 제외하며 Service의 최신순 고정을 사용한다.
     @GetMapping("/books")
     public List<Book> getBooks(
             @RequestParam(value="AUTHOR_ID", required=false) String authorId,
             @RequestParam(value="GENRE", required=false) Long genre,
             @RequestParam(value="CREATED_AT_gte", required=false) String createdAt,
-            @RequestParam(value="keyword", required=false) String keyword) {
-        return bookService.findBooks(authorId, genre, createdAt, keyword);
+            @RequestParam(value="keyword", required=false) String keyword,
+            @RequestParam(name = "_sort", required = false) String sort,
+            @RequestParam(name = "_order", required = false) String order) {
+        return bookService.findBooks(authorId, genre, createdAt, keyword, sort, order);
     }
 
     /** 삭제: 204 No Content (Frontend useFetch가 204면 json() 호출 안 함 – 확인 완료). 없는 ID면 404 */
@@ -53,7 +51,7 @@ public class BookController {
         return ResponseEntity.noContent().build();
     }
 
-    /* [수업 참고 – 보존] 설계서 외 엔드포인트라 주석 처리. 나중에 필요하면 Service와 함께 주석 해제
+    /* 설계서 외 엔드포인트라 주석 처리. 나중에 필요하면 Service와 함께 주석 해제
     @GetMapping("/books/count")
     public long getCount() {
         return bookService.count();

@@ -16,9 +16,7 @@ public interface BookRepository extends JpaRepository<Book, Long> {
     List<Book> findByTitleAndAuthorNm(String title, String authorNm);
     List<Book> findByAuthorNm(String authorNm);
 
-    // [역할 보완 / 사용자 선택 2A]
-    // 원 담당: 최연진(Repository)의 기존 메서드는 유지한다.
-    // 추가 출처: 정서윤 PR #3의 복합 필터 원본. Service 연결을 위해 이 메서드만 추가한다.
+    // 필터 조건은 JPQL로 조회하고 정렬은 전달받은 Sort를 적용한다.
     @Query("""
         SELECT b FROM Book b
         WHERE (:authorId IS NULL OR b.authorId = :authorId)

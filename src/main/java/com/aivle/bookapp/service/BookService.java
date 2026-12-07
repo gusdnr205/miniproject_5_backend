@@ -13,6 +13,9 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
@@ -52,9 +55,9 @@ public class BookService {
     }
 
     @Transactional(readOnly=true)
-    public List<Book> findBooks(String authorId, Long genre, String createdAtGte, String keyword) {
+    public List<Book> findBooks(String authorId, Long genre, String createdAtGte, String keyword, String sort, String order) {
 
-        Sort sort = Sort.by("createdAt").descending();
+        Sort sortSpec = buildSort(sort, order);
         LocalDateTime from = null;
 
         if (createdAtGte != null) {
@@ -62,6 +65,33 @@ public class BookService {
                     .atZoneSameInstant(ZoneId.systemDefault())
                     .toLocalDateTime();
         }
-        return bookRepository.findBooks(authorId, genre, from, keyword, sort);
+        return bookRepository.findBooks(authorId, genre, from, keyword, sortSpec);
+    }
+
+    private static final Map<String, String> ALLOWED_SORT_FIELDS = Map.of(
+            "CREATED_AT", "createdAt"
+    );
+
+    private Sort buildSort(String sort, String order) {
+        Sort.Direction direction;
+        if (order == null || order.isBlank()) {
+            direction = Sort.Direction.ASC;
+        } else if (order.equalsIgnoreCase("asc")) {
+            direction = Sort.Direction.ASC;
+        } else if (order.equalsIgnoreCase("desc")) {
+            direction = Sort.Direction.DESC;
+        } else {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "_order는 asc 또는 desc만 가능합니다.");
+        }
+
+        if (sort == null || sort.isBlank()) {
+            return Sort.by(direction, "id");                      // json-server처럼 기본은 등록(ID) 순
+        }
+        String field = ALLOWED_SORT_FIELDS.get(sort);
+        if (field == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "_sort 값이 올바르지 않습니다.");
+        }
+        // 같은 시각에 등록된 도서끼리도 순서가 일정하도록 ID로 2차 정렬
+        return Sort.by(direction, field).and(Sort.by(direction, "id"));
     }
 }
