@@ -47,8 +47,9 @@ public class BookController {
 
     /** 삭제: 204 No Content (Frontend useFetch가 204면 json() 호출 안 함 – 확인 완료). 없는 ID면 404 */
     @DeleteMapping("/books/{id}")
-    public ResponseEntity<Void> deleteBook(@PathVariable Long id) {
-        bookService.delete(id);
+    public ResponseEntity<Void> deleteBook(@PathVariable Long id,
+                                           @RequestHeader(value="X-USER-ID", required=false) String loginId) {
+        bookService.delete(id, loginId);
         return ResponseEntity.noContent().build();
     }
 
@@ -88,7 +89,9 @@ public class BookController {
 
     /** 부분 수정: @Valid 없음(COVER_IMAGE_URL만 보내는 요청도 통과). 공백 TITLE은 Service에서 400 */
     @PatchMapping("/books/{id}")
-    public Book updateBook(@PathVariable Long id, @RequestBody Book book) {
-        return bookService.update(id, book);
+    public Book updateBook(@PathVariable Long id,
+                           @RequestBody Book book,
+                           @RequestHeader(value="X-USER-ID", required=false) String loginId) {
+        return bookService.update(id, book, loginId);
     }
 }

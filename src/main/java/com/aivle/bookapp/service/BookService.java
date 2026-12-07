@@ -5,9 +5,11 @@ import com.aivle.bookapp.exception.BookNotFoundException;
 import com.aivle.bookapp.repository.BookRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -31,11 +33,19 @@ public class BookService {
     }
 
     @Transactional
-    public void delete(Long id) {
-        if (!bookRepository.existsById(id)) {
-            throw new BookNotFoundException(id);
+    public void delete(Long id, String loginId) {
+        Book book = findById(id);
+        checkPermission(book, loginId, true);
+        bookRepository.delete(book);
+    }
+
+    private void checkPermission(Book book, String loginId, boolean allowAdmin) {
+        if (loginId == null || loginId.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
         }
-        bookRepository.deleteById(id);
+        boolean isAuthor = loginId.equals(book.getAuthorId());
+        boolean isAdmin = allowAdmin && "admin".equals(loginId);
+        if (!isAuthor && !isAdmin) { throw new ResponseStatusException(HttpStatus.FORBIDDEN, "권한이 없습니다."); }
     }
 
     @Transactional
@@ -44,8 +54,9 @@ public class BookService {
     }
 
     @Transactional
-    public Book update(Long id, Book book) {
+    public Book update(Long id, Book book, String loginId) {
         Book existing = findById(id);
+        checkPermission(existing, loginId, false);
         if (StringUtils.hasText(book.getTitle())) { existing.setTitle(book.getTitle()); }
         if (StringUtils.hasText(book.getAuthorNm())) { existing.setAuthorNm(book.getAuthorNm()); }
         if (StringUtils.hasText(book.getContent())) { existing.setContent(book.getContent()); }
