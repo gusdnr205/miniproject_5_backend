@@ -11,7 +11,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
-// 정서윤: 도서 수정·삭제 요청의 JWT 검증(인증). 토큰 없음·위조·만료 → 401, 통과 시 loginId·role 전달
+// 정서윤: 도서 등록·수정·삭제 요청의 JWT 검증(인증). 토큰 없음·위조·만료 → 401, 통과 시 loginId·role 전달
 @Component
 @RequiredArgsConstructor
 public class LoginFilter extends OncePerRequestFilter {
@@ -20,9 +20,17 @@ public class LoginFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        boolean isBookApi = request.getRequestURI().startsWith("/books/");
-        boolean isEditMethod = "PATCH".equals(request.getMethod()) || "DELETE".equals(request.getMethod());
-        return !(isBookApi && isEditMethod);
+        String uri = request.getRequestURI();
+        String method = request.getMethod();
+
+        // 등록: 정확히 /books 주소에 POST (목록 조회 GET /books는 그대로 통과)
+        boolean isCreate = "/books".equals(uri) && "POST".equals(method);
+        // 수정·삭제: /books/{id} 주소에 PATCH 또는 DELETE
+        boolean isEdit = uri.startsWith("/books/")
+                && ("PATCH".equals(method) || "DELETE".equals(method));
+
+        // 등록·수정·삭제가 아니면 검사 안 함
+        return !(isCreate || isEdit);
     }
 
     @Override

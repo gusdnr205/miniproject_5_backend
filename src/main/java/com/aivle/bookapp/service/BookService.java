@@ -51,8 +51,10 @@ public class BookService {
         }
     }
 
+    // 정서윤: 작성자는 Body의 AUTHOR_ID 대신 토큰의 로그인ID로 저장 (위조 방지)
     @Transactional
-    public Book create(Book book) {
+    public Book create(Book book, String loginId) {
+        book.setAuthorId(loginId);
         return bookRepository.save(book);
     }
 

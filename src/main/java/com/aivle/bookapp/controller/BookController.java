@@ -83,8 +83,9 @@ public class BookController {
 
     /** 등록: @Valid로 TITLE 등 @NotBlank 검사(실패 시 400) → 201 + 저장된 도서. ID는 Service에서 무시 */
     @PostMapping("/books")
-    public ResponseEntity<Book> createBook(@Valid @RequestBody Book book) {
-        Book saved = bookService.create(book);
+    public ResponseEntity<Book> createBook(@Valid @RequestBody Book book,
+                                           @RequestAttribute("loginId") String loginId) {
+        Book saved = bookService.create(book, loginId);
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
