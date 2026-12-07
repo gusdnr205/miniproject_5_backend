@@ -1,0 +1,46 @@
+package com.aivle.bookapp.domain;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.time.Instant;
+
+/**
+ * 프론트 로그인용 사용자. 프론트(db.json)의 user 필드 이름(ID, USER_NM, PASSWORD, ...)에 JSON 이름을 맞춘다.
+ * user는 H2 예약어라 테이블 이름은 users로 둔다.
+ */
+@Entity
+@Table(name = "users")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class User {
+
+    @Id
+    @Column(length = 50)
+    @JsonProperty("ID")
+    private String id;
+
+    @Column(nullable = false, length = 50)
+    @JsonProperty("USER_NM")
+    private String userNm;
+
+    // 응답에는 내보내지 않는다 (프론트는 ID, USER_NM만 사용)
+    @Column(nullable = false)
+    @JsonProperty(value = "PASSWORD", access = JsonProperty.Access.WRITE_ONLY)
+    private String password;
+
+    @JsonProperty("CREATED_AT")
+    private Instant createdAt;
+
+    @JsonProperty("UPDATED_AT")
+    private Instant updatedAt;
+}
