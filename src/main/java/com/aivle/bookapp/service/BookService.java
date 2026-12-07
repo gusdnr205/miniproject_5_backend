@@ -2,7 +2,10 @@ package com.aivle.bookapp.service;
 
 import com.aivle.bookapp.domain.Book;
 import com.aivle.bookapp.exception.BookNotFoundException;
+import com.aivle.bookapp.exception.GenreNotFoundException;
+import com.aivle.bookapp.exception.InvalidFieldException;
 import com.aivle.bookapp.repository.BookRepository;
+import com.aivle.bookapp.repository.GenreRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -22,6 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 public class BookService {
     private final BookRepository bookRepository;
+    private final GenreRepository genreRepository;
 
     @Transactional(readOnly = true)
     public Book findById(Long id) {
@@ -40,16 +44,31 @@ public class BookService {
 
     @Transactional
     public Book create(Book book) {
+        validateGenre(book.getGenre());
+
         return bookRepository.save(book);
     }
 
     @Transactional
     public Book update(Long id, Book book) {
         Book existing = findById(id);
-        if (StringUtils.hasText(book.getTitle())) { existing.setTitle(book.getTitle()); }
+        if (StringUtils.hasText(book.getTitle())) {
+            if (book.getTitle().length() > 100) {
+                throw new InvalidFieldException("TITLE", "제목은 100자 이하로 입력해 주세요.");
+            } else {
+                existing.setTitle(book.getTitle());
+            }
+        }
         if (StringUtils.hasText(book.getAuthorNm())) { existing.setAuthorNm(book.getAuthorNm()); }
-        if (StringUtils.hasText(book.getContent())) { existing.setContent(book.getContent()); }
-        if (book.getGenre() != null) { existing.setGenre(book.getGenre()); }
+        if (StringUtils.hasText(book.getContent())) {
+            if (book.getContent().length() > 1000) {
+                throw new InvalidFieldException("CONTENT", "책 소개는 1000자 이하로 입력해 주세요.");
+            } else {
+                existing.setContent(book.getContent());
+            }
+        }
+
+        if (book.getGenre() != null) { validateGenre(book.getGenre()); existing.setGenre(book.getGenre()); }
         if (book.getCoverImageUrl() != null) { existing.setCoverImageUrl(book.getCoverImageUrl()); }
 
         return bookRepository.save(existing);
@@ -94,5 +113,11 @@ public class BookService {
         }
         // 같은 시각에 등록된 도서끼리도 순서가 일정하도록 ID로 2차 정렬
         return Sort.by(direction, field).and(Sort.by(direction, "id"));
+    }
+
+    private void validateGenre(Long genreId) {
+        if (genreId != null && !genreRepository.existsById(genreId)) {
+            throw new GenreNotFoundException();
+        }
     }
 }
