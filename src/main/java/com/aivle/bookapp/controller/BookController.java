@@ -91,7 +91,7 @@ public class BookController {
     @PatchMapping("/books/{id}")
     public Book updateBook(@PathVariable Long id,
                            @RequestBody Book book,
-                           @RequestHeader(value="X-USER-ID", required=false) String loginId) {
+                           @RequestAttribute("loginId") String loginId) {
         return bookService.update(id, book, loginId);
     }
 }
