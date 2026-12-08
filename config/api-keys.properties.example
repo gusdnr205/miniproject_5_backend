@@ -1,4 +1,4 @@
 # Copy this file to config/api-keys.properties and enter your own keys.
 # The real api-keys.properties file must stay out of Git.
-external-api.yes24.api-key=yk_live_e0b5deece63b4e9274cb93b1cc2c34d2d75e9353872647f8
-external-api.data4library.api-key=7a14daaf5ab085e02f68db3b0f72f5e3e29fb22d98f07d6da5ad80a733263fb7
+external-api.yes24.api-key=
+external-api.data4library.api-key=
