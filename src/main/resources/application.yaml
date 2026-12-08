@@ -28,3 +28,8 @@ spring:
       # update: 기존 테이블·데이터 유지, Entity에 새 필드가 생기면 컬럼만 추가
       ddl-auto: update
     show-sql: true
+jwt:
+  # 서명용 비밀키 (HS256은 32바이트 이상 필요). 실제 배포 땐 환경변수 JWT_SECRET로 넣음
+  secret: ${JWT_SECRET:bookapp-local-dev-secret-key-change-me-32bytes!!}
+  # 토큰 유효시간 (밀리초) = 1시간
+  expiration-ms: 3600000

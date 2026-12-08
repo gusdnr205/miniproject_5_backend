@@ -1,24 +1,26 @@
 package com.aivle.bookapp.service;
 
 import com.aivle.bookapp.domain.Book;
+import com.aivle.bookapp.exception.AccessDeniedException;
 import com.aivle.bookapp.exception.BookNotFoundException;
 import com.aivle.bookapp.exception.GenreNotFoundException;
 import com.aivle.bookapp.exception.InvalidFieldException;
+import com.aivle.bookapp.exception.SessionExpiredException;
 import com.aivle.bookapp.repository.BookRepository;
 import com.aivle.bookapp.repository.GenreRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 // 정서윤 CRUD·필터 유지, 한서진 정렬 처리 결합.
 @Service
@@ -35,23 +37,36 @@ public class BookService {
     }
 
     @Transactional
-    public void delete(Long id) {
-        if (!bookRepository.existsById(id)) {
-            throw new BookNotFoundException(id);
-        }
-        bookRepository.deleteById(id);
+    public void delete(Long id, String loginId, String role) {
+        Book book = findById(id);
+        checkPermission(book, loginId, role, true);
+        bookRepository.delete(book);
     }
 
-    @Transactional
-    public Book create(Book book) {
-        validateGenre(book.getGenre());
+    // 정서윤: 인가(403). 수정=작성자, 삭제=작성자·ADMIN
+    private void checkPermission(Book book, String loginId, String role, boolean allowAdmin) {
+        if (loginId == null || loginId.isBlank()) {
+            throw new SessionExpiredException();       // 필터가 먼저 막지만 안전장치로 유지
+        }
+        boolean isAuthor = loginId.equals(book.getAuthorId());   // DB의 작성자 vs 토큰의 ID
+        boolean isAdmin = allowAdmin && "ADMIN".equals(role);    // 관리자 판단은 토큰의 role로
+        if (!isAuthor && !isAdmin) {
+            throw new AccessDeniedException();
+        }
+    }
 
+    // 정서윤: 작성자는 Body의 AUTHOR_ID 대신 토큰의 로그인ID로 저장 (위조 방지)
+    @Transactional
+    public Book create(Book book, String loginId) {
+        validateGenre(book.getGenre());
+        book.setAuthorId(loginId);
         return bookRepository.save(book);
     }
 
     @Transactional
-    public Book update(Long id, Book book) {
+    public Book update(Long id, Book book, String loginId, String role) {
         Book existing = findById(id);
+        checkPermission(existing, loginId, role, false);
         if (StringUtils.hasText(book.getTitle())) {
             if (book.getTitle().length() > 100) {
                 throw new InvalidFieldException("TITLE", "제목은 100자 이하로 입력해 주세요.");
