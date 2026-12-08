@@ -2,8 +2,10 @@ package com.aivle.bookapp.service;
 
 import com.aivle.bookapp.domain.Book;
 import com.aivle.bookapp.domain.BookStatus;
+import com.aivle.bookapp.exception.AccessDeniedException;
 import com.aivle.bookapp.exception.BookNotFoundException;
 import com.aivle.bookapp.exception.BookValidationException;
+import com.aivle.bookapp.exception.SessionExpiredException;
 import com.aivle.bookapp.repository.BookRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
@@ -34,15 +36,28 @@ public class BookService {
     }
 
     @Transactional
-    public void delete(Long id) {
-        if (!bookRepository.existsById(id)) {
-            throw new BookNotFoundException(id);
-        }
-        bookRepository.deleteById(id);
+    public void delete(Long id, String loginId, String role) {
+        Book book = findById(id);
+        checkPermission(book, loginId, role, true);
+        bookRepository.delete(book);
     }
 
+    // 정서윤: 인가(403). 수정=작성자, 삭제=작성자·ADMIN
+    private void checkPermission(Book book, String loginId, String role, boolean allowAdmin) {
+        if (loginId == null || loginId.isBlank()) {
+            throw new SessionExpiredException();       // 필터가 먼저 막지만 안전장치로 유지
+        }
+        boolean isAuthor = loginId.equals(book.getAuthorId());   // DB의 작성자 vs 토큰의 ID
+        boolean isAdmin = allowAdmin && "ADMIN".equals(role);    // 관리자 판단은 토큰의 role로
+        if (!isAuthor && !isAdmin) {
+            throw new AccessDeniedException();
+        }
+    }
+
+    // 정서윤: 작성자는 Body의 AUTHOR_ID 대신 토큰의 로그인ID로 저장 (위조 방지)
     @Transactional
-    public Book create(Book book) {
+    public Book create(Book book, String loginId) {
+        book.setAuthorId(loginId);
         // [임시저장] 상태를 안 보내면 '완료'로 처리 (기존 등록 화면과 호환)
         if (book.getStatus() == null) {
             book.setStatus(BookStatus.PUBLISHED);
@@ -53,8 +68,9 @@ public class BookService {
     }
 
     @Transactional
-    public Book update(Long id, Book book) {
+    public Book update(Long id, Book book, String loginId, String role) {
         Book existing = findById(id);
+        checkPermission(existing, loginId, role, false);
         if (StringUtils.hasText(book.getTitle())) { existing.setTitle(book.getTitle()); }
         if (StringUtils.hasText(book.getAuthorNm())) { existing.setAuthorNm(book.getAuthorNm()); }
         if (StringUtils.hasText(book.getContent())) { existing.setContent(book.getContent()); }

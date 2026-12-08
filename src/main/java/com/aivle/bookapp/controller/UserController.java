@@ -1,11 +1,11 @@
 package com.aivle.bookapp.controller;
 
 import com.aivle.bookapp.domain.User;
+import com.aivle.bookapp.dto.LoginRequest;
+import com.aivle.bookapp.dto.LoginResponse;
 import com.aivle.bookapp.service.UserService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -19,5 +19,11 @@ public class UserController {
             @RequestParam(value="ID") String userId,
             @RequestParam(value="PASSWORD") String password) {
         return userService.login(userId, password);
+    }
+
+    // 정서윤: 로그인 → JWT 발급. 기존 GET /user는 프론트 연동 전까지 유지
+    @PostMapping("/login")
+    public LoginResponse login(@RequestBody LoginRequest request) {
+        return userService.issueToken(request.id(), request.password());
     }
 }
