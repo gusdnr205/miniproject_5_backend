@@ -47,8 +47,8 @@ public class UserService {
         }
         User user = users.get(0);
 
-        // 2) User에 role 필드가 생기기 전까지 임시로 admin 계정만 ADMIN
-        String role = "admin".equals(user.getId()) ? "ADMIN" : "USER";
+        // 2) 권한은 DB(User.role)에 저장된 값을 사용 (값이 없으면 일반 사용자로 취급)
+        String role = user.getRole() != null ? user.getRole() : "USER";
 
         // 3) 토큰 만들어서 응답에 담기
         String token = jwtProvider.createToken(user.getId(), role);
