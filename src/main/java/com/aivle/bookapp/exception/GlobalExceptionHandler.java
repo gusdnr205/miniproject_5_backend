@@ -167,9 +167,9 @@ public class GlobalExceptionHandler {
     ) {
         return createErrorResponse(
                 HttpStatus.BAD_REQUEST,     // 400
-                "GENRE_ID_OUT_OF_RANGE",
-                e.getMessage(),
-                Map.of()
+                "VALIDATION_ERROR",
+                "입력값이 올바르지 않습니다.",
+                Map.of("genre", "선택한 장르를 찾을 수 없습니다. 장르를 다시 선택해 주세요.")
         );
     }
 
