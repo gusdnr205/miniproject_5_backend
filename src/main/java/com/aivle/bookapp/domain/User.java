@@ -15,6 +15,8 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -46,6 +48,12 @@ public class User {
     @Column(nullable = false)
     @JsonProperty(value = "PASSWORD", access = JsonProperty.Access.WRITE_ONLY)
     private String password;
+
+    // 권한: "ADMIN"/"USER". 응답에만 내보내고 요청 Body로는 못 바꾸게 READ_ONLY
+    // (회원가입 시 ROLE을 보내도 무시 → 기본값 USER)
+    @Column(length = 10)
+    @JsonProperty(value = "ROLE", access = JsonProperty.Access.READ_ONLY)
+    private String role = "USER";
 
     @JsonProperty("CREATED_AT")
     private Instant createdAt;
@@ -90,4 +98,19 @@ public class User {
     @JsonIgnore 
     private Instant resetCodeSentAt;
 
+    // 처음 저장될 때 가입일·수정일을 지금 시각으로 (Book과 같은 방식)
+    @PrePersist
+    public void onCreate() {
+        // 정서윤 권한 규칙 유지: JSON 처리 후 null인 신규 계정도 USER로 저장.
+        if (this.role == null) this.role = "USER";
+        Instant now = Instant.now();
+        this.createdAt = now;
+        this.updatedAt = now;
+    }
+
+    // 수정될 때마다 수정일을 지금 시각으로
+    @PreUpdate
+    public void onUpdate() {
+        this.updatedAt = Instant.now();
+    }
 }

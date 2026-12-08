@@ -1,17 +1,28 @@
 package com.aivle.bookapp.exception;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 // 이승석: 오류 응답 통일 구현 유지.
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    // 외부 API 요청 URL·인증키·원문 오류는 응답에 노출하지 않는다.
+    @ExceptionHandler(InsightsException.class)
+    public ResponseEntity<ApiErrorResponse> handleInsights(InsightsException e) {
+        return createErrorResponse(e.status(), "INSIGHTS_ERROR", e.getMessage(), Map.of());
+    }
 
     // ID에 맞는 책을 찾을 수 없음.
     @ExceptionHandler(BookNotFoundException.class)
@@ -26,7 +37,7 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // 로그인 시 멤버ID 찾을 수 없음 / 비밀번호 불일치
+    // 로그인 시 ID - 비밀번호 불일치
     @ExceptionHandler(MemberNotFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleMemberNotFound(
             MemberNotFoundException e
@@ -39,7 +50,33 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // Valid 실패 (형식 오류)
+    // RequestParam 누락
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ApiErrorResponse> handleMissingServletRequestParameter(
+            MissingServletRequestParameterException e
+    ) {
+        return createErrorResponse(
+                HttpStatus.BAD_REQUEST,     // 400
+                "MISSING_REQUEST_PARAM",
+                "필수 입력 RequestParam이 누락되었습니다.",
+                Map.of(e.getParameterName(), e.getMessage())
+        );
+    }
+
+    // 수동 Valid - 입력값 오류 범용 (로그인 id/pw 미입력, 책 수정 시 제목/내용 길이 제한)
+    @ExceptionHandler(InvalidFieldException.class)
+    public ResponseEntity<ApiErrorResponse> handleIllegalArgument(
+            InvalidFieldException e
+    ) {
+        return createErrorResponse(
+                HttpStatus.BAD_REQUEST,     // 400
+                "VALIDATION_ERROR",
+                "입력값이 올바르지 않습니다.",
+                Map.of(e.getFieldName().toLowerCase(Locale.ROOT), e.getMessage())
+        );
+    }
+
+    // @Valid 실패 (형식 오류)
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiErrorResponse> handleValidation(
             MethodArgumentNotValidException e
@@ -47,7 +84,7 @@ public class GlobalExceptionHandler {
         Map<String, String> details = new LinkedHashMap<>();
 
         e.getBindingResult().getFieldErrors().forEach(error ->
-                details.put(error.getField(), error.getDefaultMessage())
+                details.put(error.getField().toLowerCase(Locale.ROOT), error.getDefaultMessage())
         );
 
         return createErrorResponse(
@@ -136,7 +173,7 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // 한서진: @Valid로 못 잡는 입력 오류 -> 기존 검증 오류와 같은 400 VALIDATION_ERROR 형식
+    /* [한서진 – 보존] main 병합으로 이승석님의 InvalidFieldException 핸들러(위 handleIllegalArgument)와 중복되어 비활성화
     @ExceptionHandler(InvalidFieldException.class)
     public ResponseEntity<ApiErrorResponse> handleInvalidField(
             InvalidFieldException e
@@ -148,6 +185,7 @@ public class GlobalExceptionHandler {
                 Map.of(e.getField(), e.getMessage())
         );
     }
+    */
 
      // 한서진: 비밀번호 재설정 코드 틀림/만료 → 400
     @ExceptionHandler(InvalidResetCodeException.class)
@@ -162,11 +200,42 @@ public class GlobalExceptionHandler {
         );
     }
 
+    // 장르 ID 범위 벗어남
+    @ExceptionHandler(GenreNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleGenreNotFound(
+            GenreNotFoundException e
+    ) {
+        return createErrorResponse(
+                HttpStatus.BAD_REQUEST,     // 400
+                "GENRE_ID_OUT_OF_RANGE",
+                e.getMessage(),
+                Map.of()
+        );
+    }
+
+    // 서비스에서 직접 입력한 에러
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ApiErrorResponse> handleResponseStatus(
+            ResponseStatusException e
+    ) {
+        return createErrorResponse(
+                HttpStatus.valueOf(e.getStatusCode().value()),
+                "CUSTOM_ERROR",
+                e.getMessage(),
+                Map.of()
+        );
+    }
+
+    // ##############################################
+    // ### 다른 에러 추가하실 때는 이 위로 추가해주세요 ###
+    // ##############################################
     // 그 외의 에러 핸들링
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleUnexpectedException(
             Exception e
     ) {
+        log.error("예상치 못한 서버 오류가 발생했습니다. ", e);
+
         return createErrorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR,   // 500
                 "INTERNAL_SERVER_ERROR",
@@ -191,4 +260,7 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(status).body(body);
     }
+
+    private static final Logger log =
+            LoggerFactory.getLogger(GlobalExceptionHandler.class);
 }

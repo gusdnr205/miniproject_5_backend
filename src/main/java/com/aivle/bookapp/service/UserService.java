@@ -3,6 +3,7 @@ package com.aivle.bookapp.service;
 import com.aivle.bookapp.config.JwtProvider;
 import com.aivle.bookapp.config.PasswordHasher;
 import com.aivle.bookapp.domain.User;
+import com.aivle.bookapp.exception.InvalidFieldException;
 import com.aivle.bookapp.dto.LoginResponse;
 import com.aivle.bookapp.exception.MemberNotFoundException;
 import com.aivle.bookapp.repository.UserRepository;
@@ -25,17 +26,42 @@ public class UserService {
 
     @Transactional
     public List<User> login(String userId, String password) {
-        return authenticate(userId, password).map(List::of).orElseGet(List::of);
+        // main 병합: 빈 ID·비밀번호는 400
+        if (userId == null || userId.isBlank()) {
+            throw new InvalidFieldException("ID", "아이디를 입력해주세요.");
+        }
+        if (password == null || password.isBlank()) {
+            throw new InvalidFieldException("PASSWORD", "비밀번호를 입력해주세요.");
+        }
+
+        /* [원본 – 보존] 평문 비교 (main 병합 시 한서진의 해시 비교로 교체)
+        List<User> user = userRepository.findByIdAndPassword(userId, password);
+        if (user.isEmpty()) {
+            throw new MemberNotFoundException();
+        }
+        return user;
+        */
+        // 한서진: 해시 비교 + 기존 평문 계정 지연 마이그레이션. 실패 시 401 (main 동작 유지)
+        User user = authenticate(userId, password)
+                .orElseThrow(MemberNotFoundException::new);
+        return List.of(user);
     }
 
     @Transactional
     public LoginResponse issueToken(String userId, String password) {
-        // 1) 해시 비교. 실패 시 팀 공통 예외 401 + code "MEMBER_NOT_FOUND"
+        /* [원본 – 보존] 1) 기존 Repository 메서드로 ID·비밀번호 확인 (평문 비교)
+        List<User> users = userRepository.findByIdAndPassword(userId, password);
+        if (users.isEmpty()) {
+            throw new MemberNotFoundException();
+        }
+        User user = users.get(0);
+        */
+        // 1) 한서진: 해시 비교. 실패 시 팀 공통 예외 401 + code "MEMBER_NOT_FOUND"
         User user = authenticate(userId, password)
-                .orElseThrow(() -> new MemberNotFoundException(0));
+                .orElseThrow(MemberNotFoundException::new);
 
-        // 2) User에 role 필드가 생기기 전까지 임시로 admin 계정만 ADMIN
-        String role = "admin".equals(user.getId()) ? "ADMIN" : "USER";
+        // 2) 권한은 DB(User.role)에 저장된 값을 사용 (값이 없으면 일반 사용자로 취급)
+        String role = user.getRole() != null ? user.getRole() : "USER";
 
         // 3) 토큰 만들어서 응답에 담기
         String token = jwtProvider.createToken(user.getId(), role);
