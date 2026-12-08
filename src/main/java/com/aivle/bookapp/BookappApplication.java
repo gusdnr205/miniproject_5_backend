@@ -1,5 +1,6 @@
 package com.aivle.bookapp;
 
+import com.aivle.bookapp.config.PasswordHasher;
 import com.aivle.bookapp.domain.Book;
 import com.aivle.bookapp.domain.Genre;
 import com.aivle.bookapp.domain.User;
@@ -22,7 +23,8 @@ public class BookappApplication {
 
     // 정서윤 초기 데이터에 한서진의 빈 테이블 초기화 방식을 적용.
     @Bean
-    CommandLineRunner init(BookRepository bookRepository, UserRepository userRepository, GenreRepository genreRepository) {
+    CommandLineRunner init(BookRepository bookRepository, UserRepository userRepository, 
+        GenreRepository genreRepository, PasswordHasher passwordHasher) {
         return args -> {
             if (bookRepository.count() == 0) {
                 Book b1 = new Book();
@@ -54,13 +56,13 @@ public class BookappApplication {
                 User u1 = new User();
                 u1.setId("admin");
                 u1.setUserNm("관리자");
-                u1.setPassword("admin1234");
+                u1.setPassword(passwordHasher.hash("admin1234"));
                 userRepository.save(u1);
 
                 User u2 = new User();
                 u2.setId("user");
                 u2.setUserNm("사용자");
-                u2.setPassword("user9876");
+                u2.setPassword(passwordHasher.hash("user9876"));
                 userRepository.save(u2);
             }
 

@@ -1,9 +1,15 @@
 package com.aivle.bookapp.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
+
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -11,6 +17,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 프론트 로그인용 사용자. 프론트(db.json)의 user 필드 이름(ID, USER_NM, PASSWORD, ...)에 JSON 이름을 맞춘다.
@@ -44,4 +52,42 @@ public class User {
 
     @JsonProperty("UPDATED_AT")
     private Instant updatedAt;
+
+    // 비밀번호 재설정 이메일 받을 주소
+    @JsonIgnore 
+    @Column(unique = true, length = 254)
+    private String email;
+
+    // 회원 가입 시 작가가 주요 장르 3개 선택: genres 테이블의 ID ->user_genres 테이블
+    @JsonIgnore 
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "user_genres", joinColumns = @JoinColumn(name = "user_id"))
+    @Column(name = "genre_id")
+    private List<Long> preferredGenres = new ArrayList<>();
+
+    // OpenAI API Key: AES_GCM 암호문과 IV만 저장. 평문 저장 금지
+    @JsonIgnore
+    @Column(length = 512)
+    private String apiKeyCiphertext;
+
+    @JsonIgnore 
+    @Column(length = 24)
+    private String apiKeyIv;
+
+    @JsonIgnore 
+    private Instant apiKeyUpdatedAt;
+
+    // 비밀 번호 재설정: 6자리 코드의 해시, 만료 시간, 틀린 횟수, 마지막 발송 시각
+    @JsonIgnore 
+    private String resetCodeHash;
+
+    @JsonIgnore 
+    private Instant resetCodeExpiresAt;
+
+    @JsonIgnore 
+    private Integer resetCodeAttempts;
+
+    @JsonIgnore 
+    private Instant resetCodeSentAt;
+
 }
