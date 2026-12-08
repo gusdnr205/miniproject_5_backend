@@ -1,6 +1,7 @@
 package com.aivle.bookapp.repository;
 
 import com.aivle.bookapp.domain.Book;
+import com.aivle.bookapp.domain.BookStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -22,13 +23,15 @@ public interface BookRepository extends JpaRepository<Book, Long> {
         WHERE (:authorId IS NULL OR b.authorId = :authorId)
           AND (:genre IS NULL OR b.genre = :genre)
           AND (:from IS NULL OR b.createdAt >= :from)
+          AND (:status IS NULL OR b.status = :status)
           AND (:keyword IS NULL
                OR b.title LIKE CONCAT('%', :keyword, '%')
                OR b.authorNm LIKE CONCAT('%', :keyword, '%'))
         """)
     List<Book> findBooks(@Param("authorId") String authorId,
-                           @Param("genre") Long genre,
-                           @Param("from") LocalDateTime from,
-                           @Param("keyword") String keyword,
-                           Sort sort);
+                         @Param("genre") Long genre,
+                         @Param("from") LocalDateTime from,
+                         @Param("keyword") String keyword,
+                         @Param("status") BookStatus status,
+                         Sort sort);
 }

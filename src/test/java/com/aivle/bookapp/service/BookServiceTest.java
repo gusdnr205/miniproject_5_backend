@@ -1,8 +1,10 @@
 package com.aivle.bookapp.service;
 
 import com.aivle.bookapp.domain.Book;
+import com.aivle.bookapp.domain.BookStatus;
 import com.aivle.bookapp.exception.AccessDeniedException;
 import com.aivle.bookapp.exception.BookNotFoundException;
+import com.aivle.bookapp.exception.BookValidationException;
 import com.aivle.bookapp.exception.SessionExpiredException;
 import com.aivle.bookapp.repository.BookRepository;
 import com.aivle.bookapp.repository.GenreRepository;
@@ -110,10 +112,13 @@ class BookServiceTest {
     @Test
     @DisplayName("2-1 등록: 저장된 책을 돌려준다")
     void create_saves() {
+        when(genreRepository.existsById(OLD_GENRE)).thenReturn(true);   // 최연진: 장르 1번은 있는 장르
         givenSaveReturnsInput();
 
         Book book = new Book();
         book.setTitle(NEW_TITLE);
+        book.setContent(OLD_CONTENT);                                  // 최연진: 완료(기본값) 저장은 소개·장르 필수
+        book.setGenre(OLD_GENRE);
 
         Book saved = bookService.create(book, "user");
 
@@ -124,15 +129,81 @@ class BookServiceTest {
     @Test
     @DisplayName("2-2 등록: 작성자는 Body 값이 아니라 로그인 ID로 저장된다")
     void create_authorFromLogin() {
+        when(genreRepository.existsById(OLD_GENRE)).thenReturn(true);   // 최연진: 장르 1번은 있는 장르
         givenSaveReturnsInput();
 
         Book book = new Book();
         book.setTitle(NEW_TITLE);
+        book.setContent(OLD_CONTENT);                                  // 최연진: 완료(기본값) 저장은 소개·장르 필수
+        book.setGenre(OLD_GENRE);
         book.setAuthorId("admin");                                     // 위조 시도
 
         Book saved = bookService.create(book, "user");
 
         assertThat(saved.getAuthorId()).isEqualTo("user");            // 토큰 ID로 덮어써졌는지
+    }
+
+    // ===== 2-A. 임시저장 (최연진) =====
+
+    @Test
+    @DisplayName("2-3 임시저장: 작성중이면 제목만 있어도 저장된다")
+    void create_draft_titleOnly() {
+        givenSaveReturnsInput();
+
+        Book book = new Book();
+        book.setTitle(NEW_TITLE);
+        book.setStatus(BookStatus.DRAFT);
+
+        Book saved = bookService.create(book, "user");
+
+        assertThat(saved.getStatus()).isEqualTo(BookStatus.DRAFT);
+        assertThat(saved.getContent()).isNull();
+    }
+
+    @Test
+    @DisplayName("2-4 임시저장: 상태를 안 보내면 완료로 저장된다")
+    void create_defaultPublished() {
+        when(genreRepository.existsById(OLD_GENRE)).thenReturn(true);   // 최연진: 장르 1번은 있는 장르
+        givenSaveReturnsInput();
+
+        Book book = new Book();
+        book.setTitle(NEW_TITLE);
+        book.setContent(OLD_CONTENT);
+        book.setGenre(OLD_GENRE);
+
+        Book saved = bookService.create(book, "user");
+
+        assertThat(saved.getStatus()).isEqualTo(BookStatus.PUBLISHED);
+    }
+
+    @Test
+    @DisplayName("2-5 임시저장: 완료인데 소개가 없으면 저장하지 않는다")
+    void create_published_withoutContent() {
+        when(genreRepository.existsById(OLD_GENRE)).thenReturn(true);   // 최연진: 장르 1번은 있는 장르
+        Book book = new Book();
+        book.setTitle(NEW_TITLE);
+        book.setGenre(OLD_GENRE);
+        book.setStatus(BookStatus.PUBLISHED);
+
+        assertThatThrownBy(() -> bookService.create(book, "user"))
+                .isInstanceOf(BookValidationException.class);
+        verify(bookRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("2-6 임시저장: 작성중인 책을 완료로 바꿀 때 장르가 없으면 막는다")
+    void update_draftToPublished_withoutGenre() {
+        Book draft = bookBy("user");
+        draft.setGenre(null);
+        draft.setStatus(BookStatus.DRAFT);
+        givenBook(draft);
+
+        Book change = new Book();
+        change.setStatus(BookStatus.PUBLISHED);
+
+        assertThatThrownBy(() -> bookService.update(BOOK_ID, change, "user", "USER"))
+                .isInstanceOf(BookValidationException.class);
+        verify(bookRepository, never()).save(any());
     }
 
     // ===== 3. 수정 =====

@@ -204,6 +204,17 @@ public class GlobalExceptionHandler {
         );
     }
 
+    // 완료 저장 시 필수값 누락
+    @ExceptionHandler(BookValidationException.class)
+    public ResponseEntity<ApiErrorResponse> handleBookValidation(BookValidationException e) {
+        return createErrorResponse(
+                HttpStatus.BAD_REQUEST,   // 400
+                "BOOK_VALIDATION_FAILED",
+                e.getMessage(),
+                Map.of()
+        );
+    }
+
 
     private ResponseEntity<ApiErrorResponse> createErrorResponse(
             HttpStatus status,

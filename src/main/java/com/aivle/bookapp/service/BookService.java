@@ -1,8 +1,10 @@
 package com.aivle.bookapp.service;
 
 import com.aivle.bookapp.domain.Book;
+import com.aivle.bookapp.domain.BookStatus;
 import com.aivle.bookapp.exception.AccessDeniedException;
 import com.aivle.bookapp.exception.BookNotFoundException;
+import com.aivle.bookapp.exception.BookValidationException;
 import com.aivle.bookapp.exception.GenreNotFoundException;
 import com.aivle.bookapp.exception.InvalidFieldException;
 import com.aivle.bookapp.exception.SessionExpiredException;
@@ -24,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 
 // 정서윤 CRUD·필터 유지, 한서진 정렬 처리 결합.
+// 최연진: 임시저장 – 상태별 필수값 검사(validateForPublish), 상태 필터(status) 추가.
 @Service
 @RequiredArgsConstructor
 public class BookService {
@@ -61,6 +64,12 @@ public class BookService {
     public Book create(Book book, String loginId) {
         validateGenre(book.getGenre());
         book.setAuthorId(loginId);
+        // [임시저장] 상태를 안 보내면 '완료'로 처리 (기존 등록 화면과 호환)
+        if (book.getStatus() == null) {
+            book.setStatus(BookStatus.PUBLISHED);
+        }
+        // [임시저장] '완료'일 때만 소개·장르 필수 검사
+        validateForPublish(book);
         return bookRepository.save(book);
     }
 
@@ -86,12 +95,32 @@ public class BookService {
 
         if (book.getGenre() != null) { validateGenre(book.getGenre()); existing.setGenre(book.getGenre()); }
         if (book.getCoverImageUrl() != null) { existing.setCoverImageUrl(book.getCoverImageUrl()); }
+        // [임시저장] 상태를 보냈을 때만 변경 (작성중 → 완료, 완료 → 작성중)
+        if (book.getStatus() != null) { existing.setStatus(book.getStatus()); }
 
+        // [임시저장] 기존 값과 합쳐진 최종 상태로 검사
+        // (예: 소개는 예전에 써 뒀고 이번엔 '완료'만 보낸 경우도 통과)
+        validateForPublish(existing);
         return bookRepository.save(existing);
     }
 
+    // [임시저장] '완료'로 저장할 때만 소개·장르 필수 검사. 작성중(DRAFT)이면 그냥 통과
+    private void validateForPublish(Book book) {
+        if (book.getStatus() != BookStatus.PUBLISHED) {
+            return;
+        }
+        if (!StringUtils.hasText(book.getContent())) {
+            throw new BookValidationException("책 소개는 필수입니다.");
+        }
+        if (book.getGenre() == null) {
+            throw new BookValidationException("장르는 필수입니다.");
+        }
+    }
+
+    // [임시저장] status 파라미터 추가 (null이면 전체 조회)
     @Transactional(readOnly=true)
-    public List<Book> findBooks(String authorId, Long genre, String createdAtGte, String keyword, String sort, String order) {
+    public List<Book> findBooks(String authorId, Long genre, String createdAtGte, String keyword,
+                                BookStatus status, String sort, String order) {
 
         Sort sortSpec = buildSort(sort, order);
         LocalDateTime from = null;
@@ -106,7 +135,7 @@ public class BookService {
                 throw new InvalidFieldException("CREATED_AT_gte", "날짜 형식이 올바르지 않습니다. 예: 2025-01-01T00:00:00Z");
             }
         }
-        return bookRepository.findBooks(authorId, genre, from, keyword, sortSpec);
+        return bookRepository.findBooks(authorId, genre, from, keyword, status, sortSpec);
     }
 
     private static final Map<String, String> ALLOWED_SORT_FIELDS = Map.of(
@@ -136,6 +165,7 @@ public class BookService {
         return Sort.by(direction, field).and(Sort.by(direction, "id"));
     }
 
+    // 이승석: 장르 번호가 실제 장르 테이블에 있는지 검사
     private void validateGenre(Long genreId) {
         if (genreId != null && !genreRepository.existsById(genreId)) {
             throw new GenreNotFoundException();
