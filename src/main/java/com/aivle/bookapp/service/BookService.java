@@ -5,8 +5,11 @@ import com.aivle.bookapp.domain.BookStatus;
 import com.aivle.bookapp.exception.AccessDeniedException;
 import com.aivle.bookapp.exception.BookNotFoundException;
 import com.aivle.bookapp.exception.BookValidationException;
+import com.aivle.bookapp.exception.GenreNotFoundException;
+import com.aivle.bookapp.exception.InvalidFieldException;
 import com.aivle.bookapp.exception.SessionExpiredException;
 import com.aivle.bookapp.repository.BookRepository;
+import com.aivle.bookapp.repository.GenreRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -27,6 +30,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class BookService {
     private final BookRepository bookRepository;
+    private final GenreRepository genreRepository;
 
     @Transactional(readOnly = true)
     public Book findById(Long id) {
@@ -57,6 +61,7 @@ public class BookService {
     // 정서윤: 작성자는 Body의 AUTHOR_ID 대신 토큰의 로그인ID로 저장 (위조 방지)
     @Transactional
     public Book create(Book book, String loginId) {
+        validateGenre(book.getGenre());
         book.setAuthorId(loginId);
         // [임시저장] 상태를 안 보내면 '완료'로 처리 (기존 등록 화면과 호환)
         if (book.getStatus() == null) {
@@ -71,10 +76,23 @@ public class BookService {
     public Book update(Long id, Book book, String loginId, String role) {
         Book existing = findById(id);
         checkPermission(existing, loginId, role, false);
-        if (StringUtils.hasText(book.getTitle())) { existing.setTitle(book.getTitle()); }
+        if (StringUtils.hasText(book.getTitle())) {
+            if (book.getTitle().length() > 100) {
+                throw new InvalidFieldException("TITLE", "제목은 100자 이하로 입력해 주세요.");
+            } else {
+                existing.setTitle(book.getTitle());
+            }
+        }
         if (StringUtils.hasText(book.getAuthorNm())) { existing.setAuthorNm(book.getAuthorNm()); }
-        if (StringUtils.hasText(book.getContent())) { existing.setContent(book.getContent()); }
-        if (book.getGenre() != null) { existing.setGenre(book.getGenre()); }
+        if (StringUtils.hasText(book.getContent())) {
+            if (book.getContent().length() > 1000) {
+                throw new InvalidFieldException("CONTENT", "책 소개는 1000자 이하로 입력해 주세요.");
+            } else {
+                existing.setContent(book.getContent());
+            }
+        }
+
+        if (book.getGenre() != null) { validateGenre(book.getGenre()); existing.setGenre(book.getGenre()); }
         if (book.getCoverImageUrl() != null) { existing.setCoverImageUrl(book.getCoverImageUrl()); }
         // [임시저장] 상태를 보냈을 때만 변경 (작성중 → 완료, 완료 → 작성중)
         if (book.getStatus() != null) { existing.setStatus(book.getStatus()); }
@@ -139,5 +157,12 @@ public class BookService {
         }
         // 같은 시각에 등록된 도서끼리도 순서가 일정하도록 ID로 2차 정렬
         return Sort.by(direction, field).and(Sort.by(direction, "id"));
+    }
+
+    // 이승석: 장르 번호가 실제 장르 테이블에 있는지 검사
+    private void validateGenre(Long genreId) {
+        if (genreId != null && !genreRepository.existsById(genreId)) {
+            throw new GenreNotFoundException();
+        }
     }
 }
