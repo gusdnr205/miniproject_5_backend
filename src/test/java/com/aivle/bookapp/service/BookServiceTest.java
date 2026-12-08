@@ -112,6 +112,7 @@ class BookServiceTest {
     @Test
     @DisplayName("2-1 등록: 저장된 책을 돌려준다")
     void create_saves() {
+        when(genreRepository.existsById(OLD_GENRE)).thenReturn(true);   // 최연진: 장르 1번은 있는 장르
         givenSaveReturnsInput();
 
         Book book = new Book();
@@ -128,6 +129,7 @@ class BookServiceTest {
     @Test
     @DisplayName("2-2 등록: 작성자는 Body 값이 아니라 로그인 ID로 저장된다")
     void create_authorFromLogin() {
+        when(genreRepository.existsById(OLD_GENRE)).thenReturn(true);   // 최연진: 장르 1번은 있는 장르
         givenSaveReturnsInput();
 
         Book book = new Book();
@@ -161,6 +163,7 @@ class BookServiceTest {
     @Test
     @DisplayName("2-4 임시저장: 상태를 안 보내면 완료로 저장된다")
     void create_defaultPublished() {
+        when(genreRepository.existsById(OLD_GENRE)).thenReturn(true);   // 최연진: 장르 1번은 있는 장르
         givenSaveReturnsInput();
 
         Book book = new Book();
@@ -176,6 +179,7 @@ class BookServiceTest {
     @Test
     @DisplayName("2-5 임시저장: 완료인데 소개가 없으면 저장하지 않는다")
     void create_published_withoutContent() {
+        when(genreRepository.existsById(OLD_GENRE)).thenReturn(true);   // 최연진: 장르 1번은 있는 장르
         Book book = new Book();
         book.setTitle(NEW_TITLE);
         book.setGenre(OLD_GENRE);
