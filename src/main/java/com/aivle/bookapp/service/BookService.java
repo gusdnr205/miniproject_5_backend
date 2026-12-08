@@ -19,6 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 
@@ -96,9 +97,14 @@ public class BookService {
         LocalDateTime from = null;
 
         if (createdAtGte != null) {
-            from = OffsetDateTime.parse(createdAtGte)
-                    .atZoneSameInstant(ZoneId.systemDefault())
-                    .toLocalDateTime();
+            try {
+                from = OffsetDateTime.parse(createdAtGte)
+                        .atZoneSameInstant(ZoneId.systemDefault())
+                        .toLocalDateTime();
+            } catch (DateTimeParseException e) {
+                // 날짜 형식이 틀리면 500 대신 400 (팀 공통 입력값 오류)
+                throw new InvalidFieldException("CREATED_AT_gte", "날짜 형식이 올바르지 않습니다. 예: 2025-01-01T00:00:00Z");
+            }
         }
         return bookRepository.findBooks(authorId, genre, from, keyword, sortSpec);
     }
