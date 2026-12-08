@@ -1,23 +1,26 @@
 package com.aivle.bookapp.service;
 
 import com.aivle.bookapp.domain.Book;
+import com.aivle.bookapp.domain.BookStatus;
 import com.aivle.bookapp.exception.BookNotFoundException;
+import com.aivle.bookapp.exception.BookValidationException;
 import com.aivle.bookapp.repository.BookRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 // 정서윤 CRUD·필터 유지, 한서진 정렬 처리 결합.
+// 최연진: 임시저장 – 상태별 필수값 검사(validateForPublish), 상태 필터(status) 추가.
 @Service
 @RequiredArgsConstructor
 public class BookService {
@@ -40,6 +43,12 @@ public class BookService {
 
     @Transactional
     public Book create(Book book) {
+        // [임시저장] 상태를 안 보내면 '완료'로 처리 (기존 등록 화면과 호환)
+        if (book.getStatus() == null) {
+            book.setStatus(BookStatus.PUBLISHED);
+        }
+        // [임시저장] '완료'일 때만 소개·장르 필수 검사
+        validateForPublish(book);
         return bookRepository.save(book);
     }
 
@@ -51,12 +60,32 @@ public class BookService {
         if (StringUtils.hasText(book.getContent())) { existing.setContent(book.getContent()); }
         if (book.getGenre() != null) { existing.setGenre(book.getGenre()); }
         if (book.getCoverImageUrl() != null) { existing.setCoverImageUrl(book.getCoverImageUrl()); }
+        // [임시저장] 상태를 보냈을 때만 변경 (작성중 → 완료, 완료 → 작성중)
+        if (book.getStatus() != null) { existing.setStatus(book.getStatus()); }
 
+        // [임시저장] 기존 값과 합쳐진 최종 상태로 검사
+        // (예: 소개는 예전에 써 뒀고 이번엔 '완료'만 보낸 경우도 통과)
+        validateForPublish(existing);
         return bookRepository.save(existing);
     }
 
+    // [임시저장] '완료'로 저장할 때만 소개·장르 필수 검사. 작성중(DRAFT)이면 그냥 통과
+    private void validateForPublish(Book book) {
+        if (book.getStatus() != BookStatus.PUBLISHED) {
+            return;
+        }
+        if (!StringUtils.hasText(book.getContent())) {
+            throw new BookValidationException("책 소개는 필수입니다.");
+        }
+        if (book.getGenre() == null) {
+            throw new BookValidationException("장르는 필수입니다.");
+        }
+    }
+
+    // [임시저장] status 파라미터 추가 (null이면 전체 조회)
     @Transactional(readOnly=true)
-    public List<Book> findBooks(String authorId, Long genre, String createdAtGte, String keyword, String sort, String order) {
+    public List<Book> findBooks(String authorId, Long genre, String createdAtGte, String keyword,
+                                BookStatus status, String sort, String order) {
 
         Sort sortSpec = buildSort(sort, order);
         LocalDateTime from = null;
@@ -66,7 +95,7 @@ public class BookService {
                     .atZoneSameInstant(ZoneId.systemDefault())
                     .toLocalDateTime();
         }
-        return bookRepository.findBooks(authorId, genre, from, keyword, sortSpec);
+        return bookRepository.findBooks(authorId, genre, from, keyword, status, sortSpec);
     }
 
     private static final Map<String, String> ALLOWED_SORT_FIELDS = Map.of(

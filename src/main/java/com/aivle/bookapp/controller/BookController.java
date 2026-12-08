@@ -1,6 +1,8 @@
 package com.aivle.bookapp.controller;
 
+
 import com.aivle.bookapp.domain.Book;
+import com.aivle.bookapp.domain.BookStatus;
 import com.aivle.bookapp.repository.BookRepository;
 import com.aivle.bookapp.service.BookService;
 import jakarta.validation.Valid;
@@ -40,11 +42,11 @@ public class BookController {
             @RequestParam(value="GENRE", required=false) Long genre,
             @RequestParam(value="CREATED_AT_gte", required=false) String createdAt,
             @RequestParam(value="keyword", required=false) String keyword,
+            @RequestParam(value="STATUS", required=false) BookStatus status,   // 추가
             @RequestParam(name = "_sort", required = false) String sort,
             @RequestParam(name = "_order", required = false) String order) {
-        return bookService.findBooks(authorId, genre, createdAt, keyword, sort, order);
+        return bookService.findBooks(authorId, genre, createdAt, keyword, status, sort, order);
     }
-
     /** 삭제: 204 No Content (Frontend useFetch가 204면 json() 호출 안 함 – 확인 완료). 없는 ID면 404 */
     @DeleteMapping("/books/{id}")
     public ResponseEntity<Void> deleteBook(@PathVariable Long id) {
