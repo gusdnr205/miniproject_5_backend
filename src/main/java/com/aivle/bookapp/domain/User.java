@@ -56,6 +56,8 @@ public class User {
     // 처음 저장될 때 가입일·수정일을 지금 시각으로 (Book과 같은 방식)
     @PrePersist
     public void onCreate() {
+        // 정서윤 권한 규칙 유지: JSON 처리 후 null인 신규 계정도 USER로 저장.
+        if (this.role == null) this.role = "USER";
         Instant now = Instant.now();
         this.createdAt = now;
         this.updatedAt = now;

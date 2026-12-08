@@ -17,6 +17,12 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    // 외부 API 요청 URL·인증키·원문 오류는 응답에 노출하지 않는다.
+    @ExceptionHandler(InsightsException.class)
+    public ResponseEntity<ApiErrorResponse> handleInsights(InsightsException e) {
+        return createErrorResponse(e.status(), "INSIGHTS_ERROR", e.getMessage(), Map.of());
+    }
+
     // ID에 맞는 책을 찾을 수 없음.
     @ExceptionHandler(BookNotFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleBookNotFound(
