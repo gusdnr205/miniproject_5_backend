@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 // 이승석: 오류 응답 통일 구현 유지.
@@ -65,7 +66,7 @@ public class GlobalExceptionHandler {
                 HttpStatus.BAD_REQUEST,     // 400
                 "VALIDATION_ERROR",
                 "입력값이 올바르지 않습니다.",
-                Map.of(e.getFieldName(), e.getMessage())
+                Map.of(e.getFieldName().toLowerCase(Locale.ROOT), e.getMessage())
         );
     }
 
@@ -77,7 +78,7 @@ public class GlobalExceptionHandler {
         Map<String, String> details = new LinkedHashMap<>();
 
         e.getBindingResult().getFieldErrors().forEach(error ->
-                details.put(error.getField(), error.getDefaultMessage())
+                details.put(error.getField().toLowerCase(Locale.ROOT), error.getDefaultMessage())
         );
 
         return createErrorResponse(
@@ -153,7 +154,7 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // 장르 ID 범위 벗어남 ----- 프론트에서는 드롭다운으로 선택하기에 발생하지 않을 듯
+    // 장르 ID 범위 벗어남
     @ExceptionHandler(GenreNotFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleGenreNotFound(
             GenreNotFoundException e
@@ -179,6 +180,9 @@ public class GlobalExceptionHandler {
         );
     }
 
+    // ##############################################
+    // ### 다른 에러 추가하실 때는 이 위로 추가해주세요 ###
+    // ##############################################
     // 그 외의 에러 핸들링
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleUnexpectedException(

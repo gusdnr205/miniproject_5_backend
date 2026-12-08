@@ -43,7 +43,7 @@ public class UserService {
         List<User> users = userRepository.findByIdAndPassword(userId, password);
         if (users.isEmpty()) {
             // 팀 공통 예외: 401 + code "MEMBER_NOT_FOUND"
-            throw new MemberNotFoundException(0);
+            throw new MemberNotFoundException();
         }
         User user = users.get(0);
 
