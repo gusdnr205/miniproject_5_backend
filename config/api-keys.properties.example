@@ -1,0 +1,4 @@
+# Copy this file to config/api-keys.properties and enter your own keys.
+# The real api-keys.properties file must stay out of Git.
+external-api.yes24.api-key=
+external-api.data4library.api-key=

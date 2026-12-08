@@ -45,3 +45,8 @@ application-local.*
 *.mv.db
 *.trace.db
 data/
+
+# Local API credentials and per-machine launchers
+/config/api-keys.properties
+/run-backend.cmd
+/run-backend.ps1

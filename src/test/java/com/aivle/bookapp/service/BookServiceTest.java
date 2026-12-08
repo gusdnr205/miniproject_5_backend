@@ -7,6 +7,9 @@ import com.aivle.bookapp.exception.BookNotFoundException;
 import com.aivle.bookapp.exception.BookValidationException;
 import com.aivle.bookapp.exception.SessionExpiredException;
 import com.aivle.bookapp.repository.BookRepository;
+import com.aivle.bookapp.repository.GenreRepository;
+import com.aivle.bookapp.exception.GenreNotFoundException;
+import com.aivle.bookapp.exception.InvalidFieldException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Test;
@@ -41,6 +44,9 @@ class BookServiceTest {
 
     @Mock                              // 가짜 Repository: 우리가 정한 대로만 답함
     BookRepository bookRepository;
+
+    @Mock
+    GenreRepository genreRepository;
 
     @InjectMocks                       // 진짜 BookService를 만들고, 위의 가짜 Repository를 넣어 줌
     BookService bookService;
@@ -241,6 +247,7 @@ class BookServiceTest {
     void update_genreAndCover() {
         givenBook(bookBy("user"));
         givenSaveReturnsInput();
+        when(genreRepository.existsById(NEW_GENRE)).thenReturn(true);
 
         Book change = new Book();
         change.setGenre(NEW_GENRE);
@@ -251,6 +258,32 @@ class BookServiceTest {
         assertThat(result.getGenre()).isEqualTo(NEW_GENRE);
         assertThat(result.getCoverImageUrl()).isEqualTo(NEW_COVER);
         assertThat(result.getTitle()).isEqualTo(OLD_TITLE);           // 제목은 그대로
+    }
+
+    @Test
+    @DisplayName("3-4a 수정: 존재하지 않는 장르는 저장하지 않는다")
+    void update_unknownGenre() {
+        givenBook(bookBy("user"));
+        Book change = new Book();
+        change.setGenre(MISSING_ID);
+        assertThatThrownBy(() -> bookService.update(BOOK_ID, change, "user", "USER"))
+                .isInstanceOf(GenreNotFoundException.class);
+        verify(bookRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("3-4b 수정: 긴 제목과 소개는 저장하지 않는다")
+    void update_overlongFields() {
+        givenBook(bookBy("user"));
+        Book change = new Book();
+        change.setTitle("가".repeat(101));
+        assertThatThrownBy(() -> bookService.update(BOOK_ID, change, "user", "USER"))
+                .isInstanceOf(InvalidFieldException.class);
+        change.setTitle(null);
+        change.setContent("가".repeat(1001));
+        assertThatThrownBy(() -> bookService.update(BOOK_ID, change, "user", "USER"))
+                .isInstanceOf(InvalidFieldException.class);
+        verify(bookRepository, never()).save(any());
     }
 
     @Test
