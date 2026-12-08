@@ -1,8 +1,10 @@
 package com.aivle.bookapp.service;
 
 import com.aivle.bookapp.domain.Book;
+import com.aivle.bookapp.domain.BookStatus;
 import com.aivle.bookapp.exception.AccessDeniedException;
 import com.aivle.bookapp.exception.BookNotFoundException;
+import com.aivle.bookapp.exception.BookValidationException;
 import com.aivle.bookapp.exception.SessionExpiredException;
 import com.aivle.bookapp.repository.BookRepository;
 import com.aivle.bookapp.repository.GenreRepository;
@@ -95,14 +97,14 @@ class BookServiceTest {
     // [추가] findBooks가 Repository에 넘긴 Sort를 꺼내 옴 (5. 정렬 테스트용)
     private Sort capturedSort() {
         ArgumentCaptor<Sort> captor = ArgumentCaptor.forClass(Sort.class);
-        verify(bookRepository).findBooks(any(), any(), any(), any(), captor.capture());
+        verify(bookRepository).findBooks(any(), any(), any(), any(), any(), captor.capture());
         return captor.getValue();
     }
 
     // [추가] findBooks가 Repository에 넘긴 날짜(from)를 꺼내 옴 (6. 목록 조건 테스트용)
     private LocalDateTime capturedFrom() {
         ArgumentCaptor<LocalDateTime> captor = ArgumentCaptor.forClass(LocalDateTime.class);
-        verify(bookRepository).findBooks(any(), any(), captor.capture(), any(), any());
+        verify(bookRepository).findBooks(any(), any(), captor.capture(), any(), any(), any());
         return captor.getValue();
     }
 
@@ -133,10 +135,13 @@ class BookServiceTest {
     @Test
     @DisplayName("2-1 등록: 저장된 책을 돌려준다")
     void create_saves() {
+        when(genreRepository.existsById(OLD_GENRE)).thenReturn(true);   // 최연진: 장르 1번은 있는 장르
         givenSaveReturnsInput();
 
         Book book = new Book();
         book.setTitle(NEW_TITLE);
+        book.setContent(OLD_CONTENT);                                  // 최연진: 완료(기본값) 저장은 소개·장르 필수
+        book.setGenre(OLD_GENRE);
 
         Book saved = bookService.create(book, "user");
 
@@ -147,11 +152,14 @@ class BookServiceTest {
     @Test
     @DisplayName("2-2 등록: 작성자는 Body 값이 아니라 로그인 ID로 저장된다 (저자명은 그대로)")   // [수정] 이름
     void create_authorFromLogin() {
+        when(genreRepository.existsById(OLD_GENRE)).thenReturn(true);   // 최연진: 장르 1번은 있는 장르
         givenSaveReturnsInput();
 
         Book book = new Book();
         book.setTitle(NEW_TITLE);
         book.setAuthorNm("한강");                                       // [추가] 저자명은 아무 이름이나 가능
+        book.setContent(OLD_CONTENT);                                  // 최연진: 완료(기본값) 저장은 소개·장르 필수
+        book.setGenre(OLD_GENRE);
         book.setAuthorId("admin");                                     // 위조 시도
 
         Book saved = bookService.create(book, "user");
@@ -169,6 +177,7 @@ class BookServiceTest {
 
         Book book = new Book();
         book.setTitle(NEW_TITLE);
+        book.setContent(OLD_CONTENT);                                    // [병합] 완료(기본값) 저장은 소개 필수
         book.setGenre(NEW_GENRE);                                        // 이번엔 장르를 보냄
 
         Book saved = bookService.create(book, "user");
@@ -190,6 +199,69 @@ class BookServiceTest {
         assertThatThrownBy(() -> bookService.create(book, "user"))
                 .isInstanceOf(GenreNotFoundException.class);
         verify(bookRepository, never()).save(any());                        // 저장은 한 번도 안 일어나야 함
+    }
+
+    // ===== 2-A. 임시저장 (최연진) =====
+
+    @Test
+    @DisplayName("2-5 임시저장: 작성중이면 제목만 있어도 저장된다")
+    void create_draft_titleOnly() {
+        givenSaveReturnsInput();
+
+        Book book = new Book();
+        book.setTitle(NEW_TITLE);
+        book.setStatus(BookStatus.DRAFT);
+
+        Book saved = bookService.create(book, "user");
+
+        assertThat(saved.getStatus()).isEqualTo(BookStatus.DRAFT);
+        assertThat(saved.getContent()).isNull();
+    }
+
+    @Test
+    @DisplayName("2-6 임시저장: 상태를 안 보내면 완료로 저장된다")
+    void create_defaultPublished() {
+        when(genreRepository.existsById(OLD_GENRE)).thenReturn(true);   // 최연진: 장르 1번은 있는 장르
+        givenSaveReturnsInput();
+
+        Book book = new Book();
+        book.setTitle(NEW_TITLE);
+        book.setContent(OLD_CONTENT);
+        book.setGenre(OLD_GENRE);
+
+        Book saved = bookService.create(book, "user");
+
+        assertThat(saved.getStatus()).isEqualTo(BookStatus.PUBLISHED);
+    }
+
+    @Test
+    @DisplayName("2-7 임시저장: 완료인데 소개가 없으면 저장하지 않는다")
+    void create_published_withoutContent() {
+        when(genreRepository.existsById(OLD_GENRE)).thenReturn(true);   // 최연진: 장르 1번은 있는 장르
+        Book book = new Book();
+        book.setTitle(NEW_TITLE);
+        book.setGenre(OLD_GENRE);
+        book.setStatus(BookStatus.PUBLISHED);
+
+        assertThatThrownBy(() -> bookService.create(book, "user"))
+                .isInstanceOf(BookValidationException.class);
+        verify(bookRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("2-8 임시저장: 작성중인 책을 완료로 바꿀 때 장르가 없으면 막는다")
+    void update_draftToPublished_withoutGenre() {
+        Book draft = bookBy("user");
+        draft.setGenre(null);
+        draft.setStatus(BookStatus.DRAFT);
+        givenBook(draft);
+
+        Book change = new Book();
+        change.setStatus(BookStatus.PUBLISHED);
+
+        assertThatThrownBy(() -> bookService.update(BOOK_ID, change, "user", "USER"))
+                .isInstanceOf(BookValidationException.class);
+        verify(bookRepository, never()).save(any());
     }
 
     // ===== 3. 수정 =====
@@ -414,12 +486,12 @@ class BookServiceTest {
     }
 
     // ===== 5. 정렬 (_sort, _order) =====  [추가]
-    // findBooks(authorId, genre, CREATED_AT_gte, keyword, _sort, _order) 순서
+    // findBooks(authorId, genre, CREATED_AT_gte, keyword, status, _sort, _order) 순서
 
     @Test
     @DisplayName("5-1 정렬: 아무것도 안 보내면 ID 오름차순 (기본)")
     void sort_default() {
-        bookService.findBooks(null, null, null, null, null, null);
+        bookService.findBooks(null, null, null, null, null, null, null);
 
         assertThat(capturedSort()).isEqualTo(Sort.by(Sort.Direction.ASC, "id"));
     }
@@ -427,7 +499,7 @@ class BookServiceTest {
     @Test
     @DisplayName("5-2 정렬: _order가 공백이면 기본(오름차순)")
     void sort_blankOrder() {
-        bookService.findBooks(null, null, null, null, null, "  ");
+        bookService.findBooks(null, null, null, null, null, null, "  ");
 
         assertThat(capturedSort()).isEqualTo(Sort.by(Sort.Direction.ASC, "id"));
     }
@@ -435,7 +507,7 @@ class BookServiceTest {
     @Test
     @DisplayName("5-3 정렬: _order=asc면 오름차순")
     void sort_asc() {
-        bookService.findBooks(null, null, null, null, null, "asc");
+        bookService.findBooks(null, null, null, null, null, null, "asc");
 
         assertThat(capturedSort()).isEqualTo(Sort.by(Sort.Direction.ASC, "id"));
     }
@@ -443,7 +515,7 @@ class BookServiceTest {
     @Test
     @DisplayName("5-4 정렬: _order=DESC(대문자)도 내림차순")
     void sort_descUpperCase() {
-        bookService.findBooks(null, null, null, null, null, "DESC");
+        bookService.findBooks(null, null, null, null, null, null, "DESC");
 
         assertThat(capturedSort()).isEqualTo(Sort.by(Sort.Direction.DESC, "id"));
     }
@@ -451,16 +523,16 @@ class BookServiceTest {
     @Test
     @DisplayName("5-5 정렬: _order가 asc/desc가 아니면 400, 조회 안 함")
     void sort_invalidOrder() {
-        assertThatThrownBy(() -> bookService.findBooks(null, null, null, null, null, "abc"))
+        assertThatThrownBy(() -> bookService.findBooks(null, null, null, null, null, null, "abc"))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("_order");
-        verify(bookRepository, never()).findBooks(any(), any(), any(), any(), any());
+        verify(bookRepository, never()).findBooks(any(), any(), any(), any(), any(), any());
     }
 
     @Test
     @DisplayName("5-6 정렬: _sort=CREATED_AT이면 등록일 순, 같으면 ID 순")
     void sort_createdAtDesc() {
-        bookService.findBooks(null, null, null, null, "CREATED_AT", "desc");
+        bookService.findBooks(null, null, null, null, null, "CREATED_AT", "desc");
 
         assertThat(capturedSort()).isEqualTo(
                 Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id")));
@@ -469,26 +541,26 @@ class BookServiceTest {
     @Test
     @DisplayName("5-7 정렬: 허용 안 된 _sort면 400, 조회 안 함")
     void sort_invalidField() {
-        assertThatThrownBy(() -> bookService.findBooks(null, null, null, null, "title", "asc"))
+        assertThatThrownBy(() -> bookService.findBooks(null, null, null, null, null, "title", "asc"))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("_sort");
-        verify(bookRepository, never()).findBooks(any(), any(), any(), any(), any());
+        verify(bookRepository, never()).findBooks(any(), any(), any(), any(), any(), any());
     }
 
     @Test
     @DisplayName("5-8 정렬: _sort가 공백이면 기본(ID 순)")
     void sort_blankField() {
-        bookService.findBooks(null, null, null, null, "  ", "desc");
+        bookService.findBooks(null, null, null, null, null, "  ", "desc");
 
         assertThat(capturedSort()).isEqualTo(Sort.by(Sort.Direction.DESC, "id"));
     }
 
-    // ===== 6. 목록 조건 (작성자·장르·날짜·검색어) =====  [추가]
+    // ===== 6. 목록 조건 (작성자·장르·날짜·검색어·상태) =====  [추가]
 
     @Test
     @DisplayName("6-1 목록: 날짜를 안 보내면 날짜 조건 없이(null) 조회")
     void list_noDate() {
-        bookService.findBooks(null, null, null, null, null, null);
+        bookService.findBooks(null, null, null, null, null, null, null);
 
         assertThat(capturedFrom()).isNull();
     }
@@ -496,7 +568,7 @@ class BookServiceTest {
     @Test
     @DisplayName("6-2 목록: UTC 날짜를 서버 시간으로 바꿔서 조회")
     void list_dateConverted() {
-        bookService.findBooks(null, null, "2025-01-01T00:00:00Z", null, null, null);
+        bookService.findBooks(null, null, "2025-01-01T00:00:00Z", null, null, null, null);
 
         // 컴퓨터 시간대와 상관없이, 서버 시간으로 바꾼 값이 같은 '순간'인지 확인
         assertThat(capturedFrom().atZone(ZoneId.systemDefault()).toInstant())
@@ -506,10 +578,26 @@ class BookServiceTest {
     @Test
     @DisplayName("6-3 목록: 작성자·장르·검색어는 받은 값 그대로 넘긴다")
     void list_filtersPassed() {
-        bookService.findBooks("user", NEW_GENRE, null, "자바", null, null);
+        bookService.findBooks("user", NEW_GENRE, null, "자바", null, null, null);
 
-        verify(bookRepository).findBooks(eq("user"), eq(NEW_GENRE), isNull(), eq("자바"), any());
+        verify(bookRepository).findBooks(eq("user"), eq(NEW_GENRE), isNull(), eq("자바"), isNull(), any());
     }
 
-    // 6-4 (날짜 PR 병합 후 추가): 날짜 형식이 틀리면 InvalidFieldException
+    // [추가] 날짜 PR(#8) 병합 후
+    @Test
+    @DisplayName("6-4 목록: 날짜 형식이 틀리면 400, 조회 안 함")
+    void list_invalidDate() {
+        assertThatThrownBy(() -> bookService.findBooks(null, null, "2025-13-45", null, null, null, null))
+                .isInstanceOf(InvalidFieldException.class);
+        verify(bookRepository, never()).findBooks(any(), any(), any(), any(), any(), any());
+    }
+
+    // [추가] 임시저장 PR(#9)의 상태 필터
+    @Test
+    @DisplayName("6-5 목록: 상태(작성중/완료)는 받은 값 그대로 넘긴다")
+    void list_statusPassed() {
+        bookService.findBooks(null, null, null, null, BookStatus.DRAFT, null, null);
+
+        verify(bookRepository).findBooks(isNull(), isNull(), isNull(), isNull(), eq(BookStatus.DRAFT), any());
+    }
 }
