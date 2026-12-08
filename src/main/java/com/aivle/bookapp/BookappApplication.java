@@ -55,13 +55,24 @@ public class BookappApplication {
                 u1.setId("admin");
                 u1.setUserNm("관리자");
                 u1.setPassword("admin1234");
+                u1.setRole("ADMIN");
                 userRepository.save(u1);
 
                 User u2 = new User();
                 u2.setId("user");
                 u2.setUserNm("사용자");
                 u2.setPassword("user9876");
+                u2.setRole("USER");
                 userRepository.save(u2);
+            }
+
+            // role 컬럼이 생기기 전에 저장된 계정(파일 DB)은 role이 비어 있음 → 한 번만 채워 줌
+            // (새로 만든 DB는 위에서 role을 넣으므로 여기서 바뀌는 게 없음)
+            for (User u : userRepository.findAll()) {
+                if (u.getRole() == null) {
+                    u.setRole("admin".equals(u.getId()) ? "ADMIN" : "USER");
+                    userRepository.save(u);
+                }
             }
 
             if (genreRepository.count() == 0) {

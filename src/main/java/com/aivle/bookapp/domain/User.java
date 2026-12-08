@@ -39,6 +39,12 @@ public class User {
     @JsonProperty(value = "PASSWORD", access = JsonProperty.Access.WRITE_ONLY)
     private String password;
 
+    // 권한: "ADMIN"/"USER". 응답에만 내보내고 요청 Body로는 못 바꾸게 READ_ONLY
+    // (회원가입 시 ROLE을 보내도 무시 → 기본값 USER)
+    @Column(length = 10)
+    @JsonProperty(value = "ROLE", access = JsonProperty.Access.READ_ONLY)
+    private String role = "USER";
+
     @JsonProperty("CREATED_AT")
     private Instant createdAt;
 
