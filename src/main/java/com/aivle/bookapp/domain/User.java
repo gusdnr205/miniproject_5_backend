@@ -9,6 +9,8 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 
 import java.time.Instant;
 
@@ -50,4 +52,18 @@ public class User {
 
     @JsonProperty("UPDATED_AT")
     private Instant updatedAt;
+
+    // 처음 저장될 때 가입일·수정일을 지금 시각으로 (Book과 같은 방식)
+    @PrePersist
+    public void onCreate() {
+        Instant now = Instant.now();
+        this.createdAt = now;
+        this.updatedAt = now;
+    }
+
+    // 수정될 때마다 수정일을 지금 시각으로
+    @PreUpdate
+    public void onUpdate() {
+        this.updatedAt = Instant.now();
+    }
 }
