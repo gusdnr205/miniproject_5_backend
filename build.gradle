@@ -1,5 +1,6 @@
 plugins {
 	id 'java'
+	id 'jacoco'
 	id 'org.springframework.boot' version '4.2.0'
 	id 'io.spring.dependency-management' version '1.1.7'
 }
@@ -41,4 +42,15 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	finalizedBy jacocoTestReport                  // 추가: 테스트가 끝나면 커버리지 리포트를 바로 만듦
+}
+
+// 추가: 커버리지 리포트 설정
+jacocoTestReport {
+	dependsOn test                                // 테스트를 먼저 돌린 뒤 리포트 생성
+	reports {
+		html.required = true                      // 브라우저로 볼 HTML 리포트
+		xml.required = false
+		csv.required = false
+	}
 }
