@@ -30,6 +30,23 @@ spring:
       # update: 기존 테이블·데이터 유지, Entity에 새 필드가 생기면 컬럼만 추가
       ddl-auto: update
     show-sql: true
+  # 비밀번호 재설정 메일 (Gmail SMTP + 앱 비밀번호). 값은 환경변수로만, 기본값은 빈 문자열
+  # 환경변수가 없어도 서버는 정상 시작되고, 재설정 요청만 502로 응답
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+          # SMTP 서버가 응답하지 않을 때 요청이 오래 멈추지 않도록 5초 제한
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
 jwt:
   # 서명용 비밀키 (HS256은 32바이트 이상 필요). 실제 배포 땐 환경변수 JWT_SECRET로 넣음
   secret: ${JWT_SECRET:bookapp-local-dev-secret-key-change-me-32bytes!!}
