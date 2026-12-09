@@ -1,6 +1,7 @@
 package com.aivle.bookapp.service;
 
 import com.aivle.bookapp.config.JwtProvider;
+import com.aivle.bookapp.config.PasswordHasher;
 import com.aivle.bookapp.domain.User;
 import com.aivle.bookapp.dto.LoginResponse;
 import com.aivle.bookapp.exception.InvalidFieldException;
@@ -13,9 +14,11 @@ import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -38,6 +41,9 @@ class UserServiceTest {
     @Mock                                                  // 진짜 토큰 대신 대본대로 답하는 가짜
     JwtProvider jwtProvider;
 
+    @Spy
+    PasswordHasher passwordHasher = new PasswordHasher();
+
     @InjectMocks
     UserService userService;
 
@@ -46,19 +52,19 @@ class UserServiceTest {
         User user = new User();
         user.setId(USER_ID);
         user.setUserNm("사용자");
-        user.setPassword(PASSWORD);
+        user.setPassword(passwordHasher.hash(PASSWORD));
         user.setRole(role);
         return user;
     }
 
-    // "이 ID·비번으로 찾으면 이 사용자가 있다"
+    // 회원가입 병합 후 ID 조회·실제 해시 비교 기준으로 검증.
     private void givenUser(User user) {
-        when(userRepository.findByIdAndPassword(USER_ID, PASSWORD)).thenReturn(List.of(user));
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
     }
 
-    // "틀린 비번으로 찾으면 아무도 없다"
-    private void givenNoUser() {
-        when(userRepository.findByIdAndPassword(USER_ID, WRONG_PASSWORD)).thenReturn(List.of());
+    // 계정은 존재하지만 입력 비밀번호가 해시와 일치하지 않는 경우.
+    private void givenWrongPasswordUser() {
+        givenUser(userWithRole("USER"));
     }
 
     // ===== 1. login (GET /user) =====
@@ -68,7 +74,7 @@ class UserServiceTest {
     void login_nullId() {
         assertThatThrownBy(() -> userService.login(null, PASSWORD))
                 .isInstanceOf(InvalidFieldException.class);
-        verify(userRepository, never()).findByIdAndPassword(any(), any());
+        verifyNoInteractions(userRepository);
     }
 
     @Test
@@ -90,7 +96,7 @@ class UserServiceTest {
     void login_blankPassword() {
         assertThatThrownBy(() -> userService.login(USER_ID, "  "))
                 .isInstanceOf(InvalidFieldException.class);
-        verify(userRepository, never()).findByIdAndPassword(any(), any());
+        verifyNoInteractions(userRepository);
     }
 
     @Test
@@ -107,7 +113,7 @@ class UserServiceTest {
     @Test
     @DisplayName("1-6 login: 틀린 ID·비밀번호면 401")
     void login_wrongPassword() {
-        givenNoUser();
+        givenWrongPasswordUser();
 
         assertThatThrownBy(() -> userService.login(USER_ID, WRONG_PASSWORD))
                 .isInstanceOf(MemberNotFoundException.class);
@@ -145,7 +151,7 @@ class UserServiceTest {
     @Test
     @DisplayName("2-3 토큰: 틀린 ID·비밀번호면 401, 토큰 안 만듦")
     void issueToken_wrongPassword() {
-        givenNoUser();
+        givenWrongPasswordUser();
 
         assertThatThrownBy(() -> userService.issueToken(USER_ID, WRONG_PASSWORD))
                 .isInstanceOf(MemberNotFoundException.class);
