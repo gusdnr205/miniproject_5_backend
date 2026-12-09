@@ -4,12 +4,19 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -186,20 +193,67 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // ##############################################
-    // ### 다른 에러 추가하실 때는 이 위로 추가해주세요 ###
-    // ##############################################
-    // 그 외의 에러 핸들링
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiErrorResponse> handleUnexpectedException(
-            Exception e
+    // 정서윤님 제보: id, genre 타입 불일치 (Long 변환 불가)
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiErrorResponse> handleMethodArgumentTypeMismatch(
+            MethodArgumentTypeMismatchException e
     ) {
-        log.error("예상치 못한 서버 오류가 발생했습니다. ", e);
-
         return createErrorResponse(
-                HttpStatus.INTERNAL_SERVER_ERROR,   // 500
-                "INTERNAL_SERVER_ERROR",
-                "서버 내부 오류가 발생했습니다.",
+                HttpStatus.BAD_REQUEST,     // 400
+                "VALIDATION_ERROR",
+                "입력값의 형식이 올바르지 않습니다.",
+                Map.of(e.getName().toLowerCase(Locale.ROOT), "입력값은 " + getFriendlyTypeName(e.getRequiredType()) + " 형식이어야 합니다.")
+        );
+    }
+
+    // 정서윤님 제보: 깨진 JSON, JSON body 누락, 필드 형식 불일치
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiErrorResponse> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException e
+    ) {
+        return createErrorResponse(
+                HttpStatus.BAD_REQUEST,     // 400
+                "HTTP_NOT_READABLE",
+                "HTTP 입력을 읽을 수 없습니다.",
+                Map.of()
+        );
+    }
+
+    // 정서윤님 제보: 없는 메서드 시도
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiErrorResponse> handleHttpRequestMethodNotSupported(
+            HttpRequestMethodNotSupportedException e
+    ) {
+        return createErrorResponse(
+                HttpStatus.METHOD_NOT_ALLOWED,      // 405
+                "METHOD_NOT_AVAILABLE",
+                "사용 불가능한 메서드입니다.",
+                Map.of()
+        );
+    }
+
+    // 정서윤님 제보: 없는 주소 ----- 백엔드 테스트용. 프론트에서는 도서 목록 페이지로 리디렉팅하는 라우터 추가함.
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleNoResourceFound(
+            NoResourceFoundException e
+    ) {
+        return createErrorResponse(
+                HttpStatus.NOT_FOUND,       // 404
+                "NO_SUCH_PATH",
+                "존재하지 않는 페이지입니다.",
+                Map.of()
+        );
+    }
+
+    // 정서윤님 제보: JSON이 아닌 Body
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ApiErrorResponse> handleHttpMediaTypeNotSupported (
+            HttpMediaTypeNotSupportedException e
+    ) {
+        return createErrorResponse(
+                HttpStatus.UNSUPPORTED_MEDIA_TYPE,      // 415
+                "UNSUPPORTED_MEDIA_TYPE",
+                "지원하지 않는 HTTP 타입입니다.",
                 Map.of()
         );
     }
@@ -215,6 +269,23 @@ public class GlobalExceptionHandler {
         );
     }
 
+    // ##############################################
+    // ### 다른 에러 추가하실 때는 이 위로 추가해주세요 ###
+    // ##############################################
+    // 그 외의 에러 핸들링
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ApiErrorResponse> handleUnexpectedException(
+            Exception e
+    ) {
+        log.error("예상치 못한 서버 오류가 발생했습니다. ", e);
+
+        return createErrorResponse(
+                HttpStatus.INTERNAL_SERVER_ERROR,   // 500
+                "INTERNAL_SERVER_ERROR",
+                "서버 내부 오류가 발생했습니다.",
+                Map.of(e.getClass().getName(), e.getMessage() == null ? "" : e.getMessage())
+        );
+    }
 
     private ResponseEntity<ApiErrorResponse> createErrorResponse(
             HttpStatus status,
@@ -234,4 +305,12 @@ public class GlobalExceptionHandler {
 
     private static final Logger log =
             LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    private String getFriendlyTypeName(Class<?> requiredType) {
+        if (requiredType == null) return "올바른";
+        if (requiredType == Long.class || requiredType == long.class
+                || requiredType == Integer.class || requiredType == int.class) { return "숫자"; }
+        if (requiredType == LocalDate.class || requiredType == LocalDateTime.class) { return "날짜"; }
+        return "올바른";
+    }
 }
