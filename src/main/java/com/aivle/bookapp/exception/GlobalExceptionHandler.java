@@ -159,6 +159,46 @@ public class GlobalExceptionHandler {
                 Map.of()
         );
     }
+    
+    // 한서진: 아이디/이메일 중복 -> 409 (code: DUPLICATE_ID / DUPLICATE_EMAIL)
+    @ExceptionHandler(DuplicateUserException.class)
+    public ResponseEntity<ApiErrorResponse> handleDuplicateUser(
+            DuplicateUserException e
+    ) {
+        return createErrorResponse(
+                HttpStatus.CONFLICT,        // 409
+                e.getCode(),
+                e.getMessage(),
+                Map.of()
+        );
+    }
+
+    /* [한서진 – 보존] main 병합으로 이승석님의 InvalidFieldException 핸들러(위 handleIllegalArgument)와 중복되어 비활성화
+    @ExceptionHandler(InvalidFieldException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidField(
+            InvalidFieldException e
+    ) {
+        return createErrorResponse(
+                HttpStatus.BAD_REQUEST,     // 400
+                "VALIDATION_ERROR",
+                "입력값이 올바르지 않습니다.",
+                Map.of(e.getField(), e.getMessage())
+        );
+    }
+    */
+
+     // 한서진: 비밀번호 재설정 코드 틀림/만료 → 400
+    @ExceptionHandler(InvalidResetCodeException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidResetCode(
+            InvalidResetCodeException e
+    ) {
+        return createErrorResponse(
+                HttpStatus.BAD_REQUEST,     // 400
+                "INVALID_RESET_CODE",
+                e.getMessage(),
+                Map.of()
+        );
+    }
 
     // 장르 ID 범위 벗어남
     @ExceptionHandler(GenreNotFoundException.class)
