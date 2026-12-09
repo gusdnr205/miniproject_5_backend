@@ -70,6 +70,46 @@ class LoginFilterTest {
         assertThat(passedToNext()).isTrue();
     }
 
+    // --- 회원가입 PR 이후 추가: 로그인 전에 쓰는 /users 주소는 검사하지 않는다 ---
+
+    @Test
+    @DisplayName("1-4 통과: 회원가입(POST /users)은 토큰 없이 통과")
+    void signup_noCheck() throws Exception {
+        // 아직 로그인 전이라 토큰이 있을 수 없음 → 막히면 회원가입 자체가 불가능
+        loginFilter.doFilter(request("POST", "/users"), response, chain);
+
+        assertThat(passedToNext()).isTrue();
+    }
+
+    @Test
+    @DisplayName("1-5 통과: 아이디 중복 확인(GET /users/exists)은 토큰 없이 통과")
+    void exists_noCheck() throws Exception {
+        // startsWith("/user")로 잘못 바꾸면 여기서 실패해서 알려 줌
+        loginFilter.doFilter(request("GET", "/users/exists"), response, chain);
+
+        assertThat(passedToNext()).isTrue();
+    }
+
+    @Test
+    @DisplayName("1-6 통과: 마이페이지 OPTIONS(CORS 사전 요청)는 토큰 없이 통과")
+    void myPage_options_noCheck() throws Exception {
+        // 브라우저가 본 요청 전에 토큰 없이 먼저 보내는 요청
+        // 분기: "/users/me".equals → 참, !"OPTIONS".equals → 거짓 쪽
+        loginFilter.doFilter(request("OPTIONS", "/users/me"), response, chain);
+
+        assertThat(passedToNext()).isTrue();
+    }
+
+    @Test
+    @DisplayName("1-7 통과: /users/meta처럼 me로 시작만 하는 주소는 마이페이지가 아니다")
+    void notMyPage_similarUri() throws Exception {
+        // "/users/me/"처럼 뒤에 / 가 있어야 하위 주소로 인정하는지 확인
+        // startsWith("/users/me")로 잘못 바꾸면 여기서 실패해서 알려 줌
+        loginFilter.doFilter(request("GET", "/users/meta"), response, chain);
+
+        assertThat(passedToNext()).isTrue();
+    }
+
     // ===== 2. 토큰이 없거나 잘못되면 401 =====
 
     @Test
@@ -101,6 +141,26 @@ class LoginFilterTest {
 
         assertThat(response.getStatus()).isEqualTo(401);
         assertThat(passedToNext()).isFalse();
+    }
+
+    @Test
+    @DisplayName("2-4 401: 마이페이지(GET /users/me)에 토큰이 없으면 401")
+    void myPage_noToken() throws Exception {
+        // 분기: "/users/me".equals → 참, OPTIONS 아님 → isMyPage 참 → 검사 대상
+        loginFilter.doFilter(request("GET", "/users/me"), response, chain);
+
+        assertThat(passedToNext()).isFalse();              // Controller로 안 넘어감
+        assertThat(response.getStatus()).isEqualTo(401);
+    }
+
+    @Test
+    @DisplayName("2-5 401: 마이페이지 하위 주소(PUT /users/me/api-key)도 토큰이 없으면 401")
+    void myPageSub_noToken() throws Exception {
+        // 분기: "/users/me".equals → 거짓, startsWith("/users/me/") → 참
+        loginFilter.doFilter(request("PUT", "/users/me/api-key"), response, chain);
+
+        assertThat(passedToNext()).isFalse();
+        assertThat(response.getStatus()).isEqualTo(401);
     }
 
     // ===== 3. 올바른 토큰이면 통과 + 로그인 정보 전달 =====
@@ -138,5 +198,16 @@ class LoginFilterTest {
 
         assertThat(passedToNext()).isTrue();
         assertThat(req.getAttribute("loginId")).isEqualTo("user");    // BookService.create의 작성자가 됨
+    }
+
+    @Test
+    @DisplayName("3-4 통과: 마이페이지에 올바른 토큰이면 loginId를 붙여 넘긴다")
+    void myPage_validToken() throws Exception {
+        MockHttpServletRequest req = withToken(request("GET", "/users/me"), jwtProvider.createToken("user", "USER"));
+
+        loginFilter.doFilter(req, response, chain);
+
+        assertThat(passedToNext()).isTrue();
+        assertThat(req.getAttribute("loginId")).isEqualTo("user");   // MyPageController가 누구 정보인지 알 수 있음
     }
 }
