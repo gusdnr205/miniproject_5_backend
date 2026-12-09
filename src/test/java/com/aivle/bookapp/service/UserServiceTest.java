@@ -157,4 +157,71 @@ class UserServiceTest {
                 .isInstanceOf(MemberNotFoundException.class);
         verify(jwtProvider, never()).createToken(any(), any());
     }
+
+    // ===== 3. 평문 계정 지연 마이그레이션 (회원가입 PR 이전에 평문으로 저장된 계정) =====
+    // ↓ UserServiceTest 맨 아래, 2-3 issueToken_wrongPassword() 메서드 다음 · 클래스 닫는 } 앞에 붙이기
+
+    // 회원가입 PR 이전처럼 비밀번호가 평문으로 저장된 사용자
+    private User plainPasswordUser() {
+        User user = userWithRole("USER");
+        user.setPassword(PASSWORD);                             // 해시가 아닌 평문 그대로
+        return user;
+    }
+
+    @Test
+    @DisplayName("3-1 평문 계정: 비밀번호가 맞으면 로그인되고 비밀번호가 해시로 바뀐다")
+    void plainAccount_upgradedToHash() {
+        User user = plainPasswordUser();
+        givenUser(user);
+
+        List<User> result = userService.login(USER_ID, PASSWORD);
+
+        assertThat(result).containsExactly(user);
+        assertThat(user.getPassword()).isNotEqualTo(PASSWORD);              // 더 이상 평문 아님
+        assertThat(passwordHasher.isHashed(user.getPassword())).isTrue();
+        assertThat(passwordHasher.matches(PASSWORD, user.getPassword())).isTrue();   // 다음 로그인도 같은 비밀번호로 됨
+    }
+
+    @Test
+    @DisplayName("3-2 평문 계정: 비밀번호가 틀리면 401이고 저장 값은 그대로")
+    void plainAccount_wrongPassword() {
+        User user = plainPasswordUser();
+        givenUser(user);
+
+        assertThatThrownBy(() -> userService.login(USER_ID, WRONG_PASSWORD))
+                .isInstanceOf(MemberNotFoundException.class);
+        assertThat(user.getPassword()).isEqualTo(PASSWORD);                 // 틀렸으면 바꾸지 않음
+    }
+
+    @Test
+    @DisplayName("3-3 비밀번호가 비어 있는(null) 계정은 401")
+    void nullStoredPassword() {
+        User user = userWithRole("USER");
+        user.setPassword(null);
+        givenUser(user);
+
+        assertThatThrownBy(() -> userService.login(USER_ID, PASSWORD))
+                .isInstanceOf(MemberNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("3-4 없는 ID면 401")
+    void unknownId() {
+        when(userRepository.findById("nobody")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> userService.login("nobody", PASSWORD))
+                .isInstanceOf(MemberNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("3-5 토큰: ID나 비밀번호가 null이면 DB 조회 없이 401")
+    void issueToken_nullInput() {
+        // issueToken은 login과 달리 빈 값 400 검사가 없어서 authenticate의 null 검사로 막힘
+        assertThatThrownBy(() -> userService.issueToken(null, PASSWORD))
+                .isInstanceOf(MemberNotFoundException.class);
+        assertThatThrownBy(() -> userService.issueToken(USER_ID, null))
+                .isInstanceOf(MemberNotFoundException.class);
+        verify(userRepository, never()).findById(any());
+    }
+
 }
