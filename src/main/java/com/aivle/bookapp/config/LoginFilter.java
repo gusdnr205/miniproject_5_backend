@@ -29,8 +29,13 @@ public class LoginFilter extends OncePerRequestFilter {
         boolean isEdit = uri.startsWith("/books/")
                 && ("PATCH".equals(method) || "DELETE".equals(method));
 
-        // 등록·수정·삭제가 아니면 검사 안 함
-        return !(isCreate || isEdit);
+        // 마이페이지: /users/me 와 그 하위(/users/me/api-key)만. startsWith("/user")는 /users/exists·POST /users까지 막으므로 금지
+        // OPTIONS(CORS preflight)는 브라우저가 토큰 없이 보내므로 통과시킴
+        boolean isMyPage = ("/users/me".equals(uri) || uri.startsWith("/users/me/"))
+                && !"OPTIONS".equals(method);
+
+        // 등록·수정·삭제·마이페이지가 아니면 검사 안 함
+        return !(isCreate || isEdit || isMyPage);
     }
 
     @Override
